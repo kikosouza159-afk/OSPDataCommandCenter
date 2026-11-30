@@ -40,6 +40,7 @@
       return {name, campaign, period:t('funnelPeriod'+key), days:t('funnelDays'+key),
         agents:text($('funnelAgents'+key)?.querySelector('strong')),
         color:i?colors.orange:colors.blue,
+        showDelta:key==='ADA' && Boolean(deltaRoot),
         deltaTitle:text(deltaRoot?.querySelector('.assist-delta-sub')) || 'Variação',
         stages:all('funnel'+key,'.assist-funnel-stage').map((el,j)=>({
           label:text(el.querySelector('.assist-stage-label')).replace(/classificação/i,'').trim(),
@@ -79,15 +80,18 @@
       label(ctx,s.period+'  ·  '+s.days,x+37,y+68,w-65,22,colors.muted);
       label(ctx,s.campaign,x+25,y+103,w-50,21,colors.ink,700,'left',14);
       label(ctx,'Agentes (média dia): '+s.agents,x+25,y+132,w-50,20,colors.muted,700);
-      label(ctx,s.deltaTitle,x+w-26,y+157,210,17,colors.muted,700,'right');
+      if(s.showDelta) label(ctx,s.deltaTitle,x+w-26,y+157,210,17,colors.muted,700,'right');
       s.stages.forEach((stage,j)=>{
-        const yy=y+171+j*43, ww=600*stage.width/100, xx=x+25+(600-ww)/2;
+        const funnelWidth=s.showDelta?600:w-50;
+        const yy=y+171+j*43, ww=funnelWidth*stage.width/100, xx=x+25+(funnelWidth-ww)/2;
         ctx.beginPath();ctx.moveTo(xx,yy);ctx.lineTo(xx+ww,yy);ctx.lineTo(xx+ww-13,yy+38);ctx.lineTo(xx+13,yy+38);ctx.closePath();
         ctx.fillStyle=s.color;ctx.fill();
         label(ctx,stage.label,xx+24,yy+19,ww*.48-24,19,'#fff',700,'left',12);
         label(ctx,stage.value,xx+ww-24,yy+19,ww*.48-24,25,'#fff',700,'right',15);
-        rect(ctx,x+w-191,yy+2,166,34,'#f4f6fa',colors.line,7);
-        label(ctx,stage.delta,x+w-108,yy+19,150,21,stage.deltaColor,700,'center',13);
+        if(s.showDelta){
+          rect(ctx,x+w-191,yy+2,166,34,'#f4f6fa',colors.line,7);
+          label(ctx,stage.delta,x+w-108,yy+19,150,21,stage.deltaColor,700,'center',13);
+        }
       });
       const end=metricGrid(ctx,s.rates,x+25,y+477,w-50,'Taxas e eficiência');
       metricGrid(ctx,s.productivity,x+25,end+4,w-50,'Produtividade por agente');
@@ -140,15 +144,18 @@
       label(ctx,s.period+' · '+s.days,x+15,y+47,w-30,17,colors.muted);
       label(ctx,s.campaign,x+15,y+72,w-30,17,colors.ink,700,'left',11);
       label(ctx,'Agentes (média dia): '+s.agents,x+15,y+96,w-30,17,colors.muted);
-      label(ctx,s.deltaTitle,x+w-15,y+120,150,14,colors.muted,700,'right',10);
+      if(s.showDelta) label(ctx,s.deltaTitle,x+w-15,y+120,150,14,colors.muted,700,'right',10);
       s.stages.forEach((stage,j)=>{
-        const yy=y+131+j*42, ww=355*stage.width/100, xx=x+15+(355-ww)/2;
+        const funnelWidth=s.showDelta?355:w-30;
+        const yy=y+131+j*42, ww=funnelWidth*stage.width/100, xx=x+15+(funnelWidth-ww)/2;
         ctx.beginPath();ctx.moveTo(xx,yy);ctx.lineTo(xx+ww,yy);ctx.lineTo(xx+ww-9,yy+37);ctx.lineTo(xx+9,yy+37);ctx.closePath();
         ctx.fillStyle=s.color;ctx.fill();
         label(ctx,stage.label,xx+15,yy+18,ww*.51-15,15,'#fff',700,'left',10);
         label(ctx,stage.value,xx+ww-15,yy+18,ww*.46-15,19,'#fff',700,'right',11);
-        rect(ctx,x+w-133,yy+2,118,33,'#f4f6fa',colors.line,6);
-        label(ctx,stage.delta,x+w-74,yy+18,108,17,stage.deltaColor,700,'center',10);
+        if(s.showDelta){
+          rect(ctx,x+w-133,yy+2,118,33,'#f4f6fa',colors.line,6);
+          label(ctx,stage.delta,x+w-74,yy+18,108,17,stage.deltaColor,700,'center',10);
+        }
       });
       const compact=(items,yy,title)=>{
         label(ctx,title,x+15,yy+9,w-30,18,colors.navy,700);
