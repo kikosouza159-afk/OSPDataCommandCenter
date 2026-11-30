@@ -13,7 +13,8 @@ app = Flask(__name__)
 import os
 from security_passwords import (autenticar_usuario, gravar_nova_senha, senha_igual_atual,
     criar_usuario_cadastro, listar_usuarios_cadastro, obter_clientes_usuario,
-    carregar_matriz_clientes, salvar_permissoes_clientes_usuario)
+    carregar_matriz_clientes, salvar_permissoes_clientes_usuario,
+    redefinir_senha_administrativa)
 from flask import jsonify, g
 import secrets
 import hmac
@@ -1697,6 +1698,9 @@ def admin_permissoes():
     erro_clientes = None
     senha_gerada = None
     usuario_criado = None
+    usuario_resetado = None
+    senha_resetada = None
+    erro_reset = None
     csrf_admin = session.setdefault("admin_csrf", secrets.token_urlsafe(32))
 
     if request.method == 'POST' and not hmac.compare_digest(
@@ -1744,6 +1748,24 @@ def admin_permissoes():
         usuarios = list(USUARIOS)
         dados = {}
         erro = erro or "Não foi possível consultar os usuários no Neon."
+
+    usuarios_reset = [u for u in usuarios if not usuario_e_admin(u)]
+    if request.method == 'POST' and request.form.get("acao") == "redefinir_senha":
+        alvo = (request.form.get("usuario_reset") or "").strip()
+        if alvo not in usuarios_reset:
+            erro_reset = "Selecione um usuário comum válido e ativo."
+        else:
+            try:
+                senha_resetada = redefinir_senha_administrativa(
+                    alvo, session["usuario"], request.form.get("senha_admin", ""), USUARIOS
+                )
+                usuario_resetado = alvo
+                app.logger.info("Redefinição administrativa: %s por %s", alvo, session["usuario"])
+            except ValueError as exc:
+                erro_reset = str(exc)
+            except Exception:
+                app.logger.exception("Falha na redefinição administrativa de senha")
+                erro_reset = "Não foi possível redefinir a senha. Verifique a conexão."
 
     # Gerenciamento das carteiras de contas JÁ existentes, separado da
     # configuração de abas da SKY e do cadastro de novas contas.
@@ -1838,6 +1860,10 @@ def admin_permissoes():
         registros=registros,
         usuario_criado=usuario_criado,
         senha_gerada=senha_gerada,
+        usuarios_reset=usuarios_reset,
+        usuario_resetado=usuario_resetado,
+        senha_resetada=senha_resetada,
+        erro_reset=erro_reset,
         csrf_token=csrf_admin,
         mensagem=mensagem,
         erro=erro,
