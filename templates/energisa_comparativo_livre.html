@@ -596,6 +596,7 @@ body.sidebar-collapsed .content{max-width:calc(100vw - 70px)}
 <div class="tabs view-tabs" role="tablist" aria-label="Visões da Energisa">
  <button type="button" id="tabComparison" class="tab active" role="tab" aria-selected="true" aria-controls="viewComparison">▦ Comparativo executivo</button>
  <button type="button" id="tabDaily" class="tab" role="tab" aria-selected="false" aria-controls="viewDaily">▥ Visão dia a dia</button>
+ <a class="tab" href="{{ url_for('energisa_painel', visao='semanal') }}">▦ Visão semanal</a>
  <button type="button" class="tab" disabled title="A base disponível não contém registros por hora">◷ Hora a hora · em breve</button>
  <button type="button" class="export right" id="exportBtn">↓ Exportar CSV</button>
 </div>
