@@ -122,6 +122,47 @@
     {% endif %}
   </section>
 
+  <section class="panel access-editor" id="redefinir-senha">
+    <div class="head">
+      <div>
+        <h2><i data-lucide="key-round"></i> Redefinir senha de usuário</h2>
+        <p>Gere uma senha temporária para uma conta existente. A troca será obrigatória no próximo login, sem modificar clientes ou permissões.</p>
+      </div>
+      <span class="badge">ADMIN / GERBER</span>
+    </div>
+    {% if erro_reset %}<div class="msg err" role="alert">{{ erro_reset }}</div>{% endif %}
+    {% if usuario_resetado and senha_resetada %}
+    <div class="secret-output" role="status">
+      <strong>Senha redefinida: {{ usuario_resetado }}</strong>
+      <p class="hint">Copie e encaminhe por um canal privado. A senha anterior não funcionará em novos logins. A senha temporária não será exibida novamente.</p>
+      <code id="resetTempPwd">{{ senha_resetada }}</code>
+      <button class="btn primary" type="button" onclick="navigator.clipboard.writeText(document.getElementById('resetTempPwd').textContent).then(()=>this.textContent='Senha copiada').catch(()=>alert('Copie a senha manualmente.'))"><i data-lucide="copy"></i> Copiar senha temporária</button>
+    </div>
+    {% endif %}
+    <form method="post" autocomplete="off" onsubmit="return confirm('Redefinir a senha da conta selecionada? A senha anterior deixará de funcionar.');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="acao" value="redefinir_senha">
+      <div class="create-grid">
+        <div class="field">
+          <label for="usuarioReset">Usuário existente</label>
+          <select id="usuarioReset" name="usuario_reset" required>
+            <option value="">Selecione o usuário</option>
+            {% for u in usuarios_reset %}<option value="{{ u }}">{{ u }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="senhaAdminReset">Confirme sua senha de administrador</label>
+          <input id="senhaAdminReset" name="senha_admin" type="password" autocomplete="current-password" maxlength="128" required>
+        </div>
+      </div>
+      <div class="access-warning">A senha será exibida uma única vez. Contas administrativas não podem ser redefinidas por este formulário.</div>
+      <div class="create-actions">
+        <span class="hint">Senha aleatória de 25 caracteres • Troca obrigatória no próximo login</span>
+        <button class="btn access-save" type="submit"><i data-lucide="key-round"></i> Redefinir e gerar senha temporária</button>
+      </div>
+    </form>
+  </section>
+
   <section class="panel access-editor" id="gerenciar-clientes">
     <div class="head">
       <div>

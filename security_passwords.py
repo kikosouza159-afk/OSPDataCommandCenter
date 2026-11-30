@@ -4,6 +4,7 @@ Nenhuma senha em texto puro é persistida. Toda alteração de senha fica no Neo
 """
 import json
 import os
+import secrets
 
 import psycopg
 from psycopg.errors import UniqueViolation
@@ -260,3 +261,43 @@ def salvar_permissoes_clientes_usuario(usuario, clientes, alterado_por, dinamico
                     (usuario, json.dumps(clientes), alterado_por),
                 )
     return True
+
+
+def redefinir_senha_administrativa(usuario, administrador, senha_admin, hashes_iniciais):
+    """Redefinição autorizada para conta comum, sem alterar carteiras."""
+    if administrador not in {"admin", "gerber"} or usuario in {"admin", "gerber"}:
+        raise ValueError("Operação não autorizada.")
+    valido, pendente = autenticar_usuario(administrador, senha_admin, hashes_iniciais)
+    if not valido or pendente:
+        raise ValueError("Confirme a senha definitiva do administrador.")
+    alfabeto = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"
+    chars = list("".join(secrets.choice(alfabeto) for _ in range(22))
+                 + secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ")
+                 + secrets.choice("abcdefghijkmnopqrstuvwxyz")
+                 + secrets.choice("23456789"))
+    secrets.SystemRandom().shuffle(chars)
+    temporaria = "".join(chars)
+    novo_hash = generate_password_hash(temporaria, method="scrypt")
+    with _abrir_conexao() as conexao:
+        _preparar_tabela(conexao)
+        with conexao.cursor() as cursor:
+            if usuario in hashes_iniciais:
+                cursor.execute(
+                    "INSERT INTO assistpay.osp_usuarios_senhas "
+                    "(usuario, senha_hash, troca_obrigatoria, alterado_em) "
+                    "VALUES (%s, %s, TRUE, NOW()) "
+                    "ON CONFLICT (usuario) DO UPDATE SET "
+                    "senha_hash = EXCLUDED.senha_hash, "
+                    "troca_obrigatoria = TRUE, alterado_em = NOW()",
+                    (usuario, novo_hash),
+                )
+            else:
+                cursor.execute(
+                    "UPDATE assistpay.osp_usuarios_cadastro "
+                    "SET senha_hash = %s, troca_obrigatoria = TRUE, alterado_em = NOW() "
+                    "WHERE usuario = %s AND ativo = TRUE RETURNING usuario",
+                    (novo_hash, usuario),
+                )
+                if cursor.fetchone() is None:
+                    raise ValueError("Usuário não encontrado ou inativo.")
+    return temporaria
