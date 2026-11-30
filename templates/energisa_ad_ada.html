@@ -506,6 +506,35 @@ body.sidebar-collapsed .content{max-width:calc(100vw - 70px)}
 .assist-matrix tr[data-chart-key="voicemail"] .assist-cell-delta.pos,
 .assist-matrix tr[data-chart-key="taxaVoiceMailAtendidas"] .assist-cell-delta.pos,
 .assist-matrix tr[data-chart-key="taxaVoiceMailCpc"] .assist-cell-delta.pos{color:#52e0ae}
+.weekly-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,2fr);gap:12px}
+.weekly-fields .daily-chart-controls{min-width:0}
+.weekly-fields select{width:100%;min-width:0}
+.weekly-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.weekly-card-head,.weekly-values{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px 12px}
+.weekly-card-head h3{font-size:14px;margin:0}
+.weekly-card-head .assist-kpi-delta{font-size:13px}
+.weekly-values{margin-top:12px}
+.weekly-values .daily-value{margin:3px 0 0;overflow:visible}
+.weekly-table{min-width:660px}
+.weekly-table th,.weekly-table td{font-size:12px;padding:11px 9px}
+.weekly-table thead th small{max-width:none}
+.weekly-table thead th:not(.week-base,.week-compared){background:#113857}
+.weekly-table th:first-child,.weekly-table tbody th{position:sticky;left:0;background:#102e4e;white-space:normal;text-align:left;min-width:108px;max-width:170px}
+.weekly-table tbody th{top:auto;z-index:1;color:#d3e2f2;font-weight:600}
+.weekly-table thead th:first-child{z-index:3}
+.weekly-table :is(th,td).week-base{background:#143653;color:#c7e6ff}
+.weekly-table :is(th,td).week-compared{background:#3a2c37;color:#ffd0ba}
+.weekly-table td:not(.week-base,.week-compared,.assist-cell-delta){color:inherit}
+#weeklyFilters h2{font-size:19px;margin:0}
+@media(max-width:740px){
+ .weekly-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .weekly-fields:not(.weekly-pair) .daily-chart-controls:last-child{grid-column:1/-1}
+}
+@media(max-width:480px){
+ .weekly-pair{grid-template-columns:minmax(0,1fr)}
+ #weeklyCards{grid-template-columns:minmax(0,1fr)}
+ #weeklyHighlights{align-items:flex-start;flex-direction:column;gap:5px}
+}
 </style>
 </head>
 <body>
@@ -524,7 +553,7 @@ body.sidebar-collapsed .content{max-width:calc(100vw - 70px)}
   <div class="eyebrow"><span class="hero-led"></span> OSP INTELLIGENCE CENTER <span class="hero-overline">/ ENERGISA</span></div>
   <h1>ENERGISA <span style="color:#fb5c28">/</span> AD <span class="hero-cross">×</span> ADA</h1>
   <p>Performance comparada, produtividade e eficiência operacional em tempo real de consulta.</p>
-  <div class="hero-caption"><span class="mini-pulse"></span> Comparativo executivo <span>•</span> Campanhas independentes <span>•</span> Dados reais do Neon</div>
+  <div class="hero-caption"><span class="mini-pulse"></span><b id="heroView">Comparativo executivo</b><span>•</span><b id="heroScope">Campanhas independentes</b><span>•</span> Dados reais do Neon</div>
  </div>
  <div class="header-side command-hero__meta">
   <span class="header-pill hero-data-pill" id="sourceStatus"><span class="status-dot"></span> Neon · Consulta protegida</span>
@@ -532,12 +561,17 @@ body.sidebar-collapsed .content{max-width:calc(100vw - 70px)}
   <span class="hero-freshness" id="dataFreshness">Consultando disponibilidade de dados</span>
  </div>
 </header>
-<nav class="jump-nav" aria-label="Navegação pelo painel">
+<nav id="comparisonNav" class="jump-nav" aria-label="Navegação pelo painel">
  <a href="#filtersSection" class="jump-nav__link">◉ Filtros</a>
  <a href="#summarySection" class="jump-nav__link">▥ Visão geral</a>
  <a href="#funnelsSection" class="jump-nav__link">◈ Funis</a>
  <a href="#evolutionSection" class="jump-nav__link">⌁ Evolução</a>
  <a href="#detailsSection" class="jump-nav__link">▦ Detalhamento</a>
+</nav>
+<nav id="weeklyNav" class="jump-nav hidden" aria-label="Navegação pela visão semanal">
+ <a href="#weeklyFilters" class="jump-nav__link">◉ Filtros</a>
+ <a href="#weeklyHighlights" class="jump-nav__link">▥ Comparação das semanas</a>
+ <a href="#weeklyIndicators" class="jump-nav__link">▦ Indicadores do mês</a>
 </nav>
  <div id="loading" class="loading">Carregando dados da Energisa...</div>
  <div id="dashboard" class="hidden">
@@ -584,12 +618,42 @@ body.sidebar-collapsed .content{max-width:calc(100vw - 70px)}
   </div>
   <div class="info" id="filterInfo">A Média dia considera somente dias com valor positivo para cada indicador.</div>
 </section>
+<section class="panel filters hidden" id="weeklyFilters" aria-labelledby="weeklyTitle">
+ <div class="filter-head">
+  <div><h2 id="weeklyTitle">Comparativo semanal</h2><p class="filter-sub">As semanas vão de segunda a domingo e incluem somente as datas do mês escolhido.</p></div>
+  <div class="segmented" role="group" aria-label="Cálculo semanal">
+   <button type="button" data-week-mode="total" class="active" aria-pressed="true">Total</button>
+   <button type="button" data-week-mode="average" aria-pressed="false">Média dia</button>
+  </div>
+ </div>
+ <div class="weekly-fields">
+  <div class="daily-chart-controls"><label for="weeklyMonth">Mês</label><select id="weeklyMonth"></select></div>
+  <div class="daily-chart-controls"><label for="weeklyAgent">Tecnologia</label><select id="weeklyAgent"></select></div>
+  <div class="daily-chart-controls"><label for="weeklyCampaign">Campanha</label><select id="weeklyCampaign"></select></div>
+ </div>
+ <div class="weekly-fields weekly-pair">
+  <div class="daily-chart-controls"><label for="weeklyBase">Semana base</label><select id="weeklyBase"></select></div>
+  <div class="daily-chart-controls"><label for="weeklyCompared">Semana comparada</label><select id="weeklyCompared"></select></div>
+ </div>
+</section>
 <div class="tabs view-tabs" role="tablist" aria-label="Visões da Energisa">
  <button type="button" id="tabComparison" class="tab active" role="tab" aria-selected="true" aria-controls="viewComparison">▦ Comparativo executivo</button>
  <button type="button" id="tabDaily" class="tab" role="tab" aria-selected="false" aria-controls="viewDaily">▥ Visão dia a dia</button>
+ <button type="button" id="tabWeekly" class="tab" role="tab" aria-selected="false" aria-controls="viewWeekly">▦ Visão semanal</button>
  <button type="button" class="tab" disabled title="A base disponível não contém registros por hora">◷ Hora a hora · em breve</button>
  <button type="button" class="export right" id="exportBtn">↓ Exportar CSV</button>
 </div>
+<section id="viewWeekly" class="view-pane" role="tabpanel" aria-labelledby="tabWeekly" hidden>
+ <div class="section-label" id="weeklyHighlights"><h2>Comparação das semanas</h2><span id="weeklyCoverage" aria-live="polite"></span></div>
+ <div id="weeklyCards" class="daily-summary-cards"></div>
+ <section class="panel daily-analysis-panel" id="weeklyIndicators" aria-labelledby="weeklyIndicatorsTitle">
+  <div class="heatmap-heading"><div><h3 id="weeklyIndicatorsTitle">Indicadores por semana</h3><p id="weeklyTableNote"></p></div></div>
+  <div class="assist-matrix-scroll"><table class="assist-matrix weekly-table" aria-labelledby="weeklyIndicatorsTitle" aria-describedby="weeklyTableNote">
+   <thead id="weeklyHead"></thead><tbody id="weeklyBody"></tbody>
+  </table></div>
+  <p class="daily-chart-note">A variação compara as duas semanas selecionadas. Taxas usam pontos percentuais (p.p.) e os demais indicadores usam variação percentual. O traço indica ausência de dados ou de base para o cálculo.</p>
+ </section>
+</section>
 <section id="viewComparison" class="view-pane" role="tabpanel" aria-labelledby="tabComparison">
 <div class="benchmark-title" id="summarySection">
   <div><div class="eyebrow">ASSISTPAY STYLE · COMPARATIVO AD × ADA</div><h2>Performance executiva <span class="assist-highlight">Energisa</span></h2><p>Visão consolidada por tecnologia, com períodos independentes e variações ADA em relação ao AD.</p></div>
@@ -1573,16 +1637,29 @@ function showHeatmapDetails(button,activateMetric){
   '<span class="'+(variation===null?'':variation>=0?'detail-up':'detail-down')+'">Variação: <strong>'+formatted+'</strong></span>';
  if(activateMetric)selectDailyMetric(key);
 }
+{% include "_energisa_semanal.js" %}
+
 function switchView(view){
- state.activeView=view==='daily'?'daily':'comparison';
- const daily=state.activeView==='daily';
- $('viewComparison').hidden=daily;
- $('viewDaily').hidden=!daily;
- $('tabComparison').classList.toggle('active',!daily);
- $('tabDaily').classList.toggle('active',daily);
- $('tabComparison').setAttribute('aria-selected',String(!daily));
- $('tabDaily').setAttribute('aria-selected',String(daily));
- if(daily&&state.rows.length)renderDailyExplorer({AD:calcSide('AD'),ADA:calcSide('ADA')});
+ state.activeView=view;
+ for(const name of ['Comparison','Daily','Weekly']){
+  const active=view===name.toLowerCase();
+  $('view'+name).hidden=!active;
+  $('tab'+name).classList.toggle('active',active);
+  $('tab'+name).setAttribute('aria-selected',String(active));
+ }
+ const weekly=view==='weekly';
+ $('filtersSection').classList.toggle('hidden',weekly);
+ $('comparisonNav').classList.toggle('hidden',weekly);
+ $('weeklyFilters').classList.toggle('hidden',!weekly);
+ $('weeklyNav').classList.toggle('hidden',!weekly);
+ $('heroView').textContent=weekly?'Visão semanal':view==='daily'?'Visão dia a dia':'Comparativo executivo';
+ if(!weekly)$('heroScope').textContent='Campanhas independentes';
+ $('exportBtn').textContent=weekly?'↓ Exportar CSV semanal':'↓ Exportar CSV';
+ const url=new URL(window.location.href);
+ if(weekly)url.searchParams.set('visao','semanal');
+ else if(url.searchParams.get('visao')==='semanal')url.searchParams.delete('visao');
+ if(url.href!==window.location.href)history.replaceState(null,'',url);
+ render();
 }
 function setSidebarCollapsed(collapsed){
  document.body.classList.toggle('sidebar-collapsed',!!collapsed);
@@ -1593,6 +1670,7 @@ function setSidebarCollapsed(collapsed){
  try{localStorage.setItem('energisa.sidebarCollapsed',collapsed?'1':'0')}catch(_){}
 }
 function render(){
+ if(state.activeView==='weekly'){renderWeekly();return;}
  const comparison={AD:calcSide('AD'),ADA:calcSide('ADA')};
  headline(comparison);
  renderKpis(comparison);
@@ -1609,11 +1687,14 @@ function downloadCSV(){
  const fields=['data','campaign_id','nome_campanha','agente','logados','tentativas','atendidas','cpc','voicemail','cpcLiquido','acordo','conversao','hangup','mailing'];
  const headings=['Data','CampaignId','NomeCampanha','Agente','Logados','Tentativas','Atendidas','CPC','VoiceMail','CPC Líquido','Acordos','Conversão %','Hangup','Mailing'];
  const csvMetric=(row,key)=>key==='cpcLiquido'?(Number(row.cpc)||0)-(Number(row.voicemail)||0):key==='conversao'?rate(Number(row.acordo)||0,(Number(row.cpc)||0)-(Number(row.voicemail)||0)):row[key];
- const lines=[headings.map(x=>'"'+x+'"').join(';')];
- for(const row of rows)lines.push(fields.map(k=>'"'+String(csvMetric(row,k)??'').replace(/"/g,'""')+'"').join(';'));
+ const lines=[headings,...rows.map(row=>fields.map(key=>csvMetric(row,key)))];
+ saveCSV(lines,'energisa_ad_'+state.periods.AD.start+'_'+state.periods.AD.end+'_ada_'+state.periods.ADA.start+'_'+state.periods.ADA.end+'.csv');
+}
+function saveCSV(rows,filename){
+ const lines=rows.map(row=>row.map(value=>'"'+String(value??'').replace(/"/g,'""')+'"').join(';'));
  const file=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
  const url=URL.createObjectURL(file),a=document.createElement('a');
- a.href=url;a.download='energisa_ad_'+state.periods.AD.start+'_'+state.periods.AD.end+'_ada_'+state.periods.ADA.start+'_'+state.periods.ADA.end+'.csv';
+ a.href=url;a.download=filename;
  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
 function choosePreset(agent,type){
@@ -1684,6 +1765,8 @@ function bind(){
  }
  $('tabComparison').addEventListener('click',()=>switchView('comparison'));
  $('tabDaily').addEventListener('click',()=>switchView('daily'));
+ $('tabWeekly').addEventListener('click',()=>switchView('weekly'));
+ bindWeekly();
  $('sidebarToggle').addEventListener('click',()=>setSidebarCollapsed(!document.body.classList.contains('sidebar-collapsed')));
  try{setSidebarCollapsed(localStorage.getItem('energisa.sidebarCollapsed')==='1')}catch(_){setSidebarCollapsed(false)}
  $('chartMetricDaily').addEventListener('change',()=>renderDailyChart({AD:calcSide('AD'),ADA:calcSide('ADA')}));
@@ -1699,12 +1782,12 @@ function bind(){
   area.addEventListener('pointerover',event=>showHeatmapDetails(event.target.closest('button[data-heat-key]'),false));
   area.addEventListener('focusin',event=>showHeatmapDetails(event.target.closest('button[data-heat-key]'),false));
  }
- document.querySelectorAll('.jump-nav__link').forEach(link=>link.addEventListener('click',()=>{if(state.activeView==='daily')switchView('comparison')}));
+ document.querySelectorAll('#comparisonNav .jump-nav__link').forEach(link=>link.addEventListener('click',()=>{if(state.activeView==='daily')switchView('comparison')}));
  $('btnTotal').addEventListener('click',()=>displayMode('total'));
  $('btnAverage').addEventListener('click',()=>displayMode('average'));
  $('chartMetric').addEventListener('change',()=>renderChart({AD:calcSide('AD'),ADA:calcSide('ADA')}));
  $('toggleChartAvg').addEventListener('click',()=>{state.showAverages=!state.showAverages;renderChart({AD:calcSide('AD'),ADA:calcSide('ADA')});});
- $('exportBtn').addEventListener('click',downloadCSV);
+ $('exportBtn').addEventListener('click',()=>state.activeView==='weekly'?downloadWeeklyCSV():downloadCSV());
  document.querySelectorAll('[data-range]').forEach(btn=>btn.addEventListener('click',()=>choosePreset(btn.dataset.agent,btn.dataset.range)));
  document.querySelectorAll('.chart-quick-btn').forEach(btn=>btn.addEventListener('click',()=>openMetric(btn.dataset.chartKey)));
  document.addEventListener('click',event=>{
@@ -1742,7 +1825,7 @@ async function start(){
   $('sourceStatus').innerHTML='<span class="status-dot"></span> Banco Neon · Conectado';
   buildFilters();bind();
   loading.classList.add('hidden');$('dashboard').classList.remove('hidden');
-  render();
+  switchView(new URLSearchParams(window.location.search).get('visao')==='semanal'?'weekly':'comparison');
  }catch(error){
   $('sourceStatus').textContent='Fonte indisponível';
   console.error('Energisa: erro no carregamento',error);
