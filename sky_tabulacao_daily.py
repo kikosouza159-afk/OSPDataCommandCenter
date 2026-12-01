@@ -1,7 +1,6 @@
 """Daily SKY tabulation ETL adapter and weighted TMA aggregation."""
 import json
 from datetime import date, datetime
-from decimal import Decimal
 
 
 def carregar_tabulacao_diaria(con, cursor_sql):
@@ -75,7 +74,7 @@ def construir_tma(filtrado, mes_ref, mes_referencia):
         import re
         if desc == "NoDisposition":
             return "Sem tabulação"
-        return re.sub(r"\\s+", " ", re.sub(r"^ADA[_\\s-]*", "", desc, flags=re.I).replace("_", " ")).strip()
+        return re.sub(r"\s+", " ", re.sub(r"^ADA[_\s-]*", "", desc, flags=re.I).replace("_", " ")).strip()
     def etapas(df):
         return [(str(d), str(g["Description"].iloc[-1])) for d,g in df.groupby("DispositionId", sort=False)]
     graficos, evolucao = [], []

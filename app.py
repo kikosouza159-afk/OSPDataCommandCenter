@@ -7715,11 +7715,11 @@ def _carregar_sky_tabulacao():
                             CASE WHEN TRIM(COALESCE(h18,'')) ~ '^-?[0-9]+([.,][0-9]+)?$' THEN REPLACE(TRIM(h18),',','.')::numeric ELSE 0::numeric END AS "H18",
                             CASE WHEN TRIM(COALESCE(h19,'')) ~ '^-?[0-9]+([.,][0-9]+)?$' THEN REPLACE(TRIM(h19),',','.')::numeric ELSE 0::numeric END AS "H19",
                             CASE WHEN TRIM(COALESCE(h20,'')) ~ '^-?[0-9]+([.,][0-9]+)?$' THEN REPLACE(TRIM(h20),',','.')::numeric ELSE 0::numeric END AS "H20"
-                         , COALESCE(q.payload->>'TMA', (
+                         , CASE WHEN q.payload ? 'Quantidade' THEN q.payload->>'TMA' ELSE (
                                 SELECT t.total FROM assistpay.gestor_negocio_tabulacoes_ada t
                                 WHERE t.data=q.data AND t.disposition_id=q.disposition_id
                                   AND LOWER(TRIM(t.visao))='tma' LIMIT 1
-                            )) AS "TMA",
+                            ) END AS "TMA",
                             NOT (q.payload ? 'Quantidade') AS "HoraDisponivel"
                         FROM assistpay.gestor_negocio_tabulacoes_ada q
                         WHERE LOWER(TRIM(visao)) = 'quantidade'

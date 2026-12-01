@@ -69,27 +69,29 @@ function tabData(){
  const d=window.skySlideData;if(!d)throw Error('Dados de tabulação indisponíveis.');
  return d;
 }
+const fmtTab=(v,tma)=>{if(v==null)return '—';if(!tma)return pct(v);const s=Math.max(0,Math.round(Number(v)));return [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(x=>String(x).padStart(2,'0')).join(':')};
+const tabMax=d=>d.isTma?Math.ceil(Math.max(60,...d.graficos.flatMap(g=>g.etapas.flatMap(e=>[e.percentual||0,e.media_mes||0])),...d.evolucao.flatMap(g=>g.etapas.flatMap(e=>e.valores.map(v=>v||0))))/30)*30:100;
 const chunks=(a,n)=>Array.from({length:Math.ceil(a.length/n)},(_,i)=>a.slice(i*n,(i+1)*n));
 function classPages(index){
- const d=tabData(), groups=index===null?d.graficos:[d.graficos[index]];
+ const d=tabData(), max=tabMax(d), groups=index===null?d.graficos:[d.graficos[index]];
  const pages=[];
  for(const g of groups.filter(Boolean)){
  const parts=chunks(g.etapas||[],15);
- parts.forEach((rows,p)=>pages.push({title:'Tabulações | '+g.classificacao,sub:d.sub+'  |  Média '+d.ref,
- foot:'Barras sólidas: período selecionado. Barras claras: média diária do mês. Escala fixa de 0% a 100%.',
+ parts.forEach((rows,p)=>pages.push({title:(d.isTma?'TMA | ':'Tabulações | ')+g.classificacao,sub:d.sub+'  |  Média '+d.ref,
+ foot:d.isTma?'Barras sólidas: TMA do período. Barras claras: TMA ponderado do mês. Tempos ausentes não entram na média.':'Barras sólidas: período selecionado. Barras claras: média diária do mês. Escala fixa de 0% a 100%.',
  draw(c){const x=95,y=233,w=1730,h=727,accent=classColor(g.classificacao),sx=600,sw=980;
  box(c,x,y,w,h,'#fff');box(c,x+20,y+16,22,16,accent,null,3);text(c,'Período',x+53,y+24,190,20,C.ink,700);box(c,x+230,y+16,22,16,accent+'40',accent,3);text(c,'Média do mês',x+265,y+24,280,20,C.ink,700);
- for(let v=0;v<=100;v+=20){const xx=sx+sw*v/100;c.strokeStyle=C.line;c.beginPath();c.moveTo(xx,y+65);c.lineTo(xx,y+h-16);c.stroke();text(c,v+'%',xx,y+52,85,15,C.muted,400,'center')}
+ for(let i=0;i<=5;i++){const v=max*i/5,xx=sx+sw*i/5;c.strokeStyle=C.line;c.beginPath();c.moveTo(xx,y+65);c.lineTo(xx,y+h-16);c.stroke();text(c,d.isTma?fmtTab(v,true):v+'%',xx,y+52,85,15,C.muted,400,'center')}
  const step=Math.min(65,635/rows.length);rows.forEach((r,j)=>{const yy=y+71+j*step;
  text(c,r.descricao||r.label,x+20,yy+step*.46,480,21,C.ink,700,'left',12);
- [r.percentual,r.media_mes].forEach((v,k)=>{const width=Math.max(0,Math.min(100,Number(v)||0))*sw/100,by=yy+3+k*(step/2),bh=Math.max(6,step/2-6);
+ [r.percentual,r.media_mes].forEach((v,k)=>{const width=Math.max(0,Math.min(max,Number(v)||0))*sw/max,by=yy+3+k*(step/2),bh=Math.max(6,step/2-6);
  if(width>0)box(c,sx,by,width,bh,k?accent+'40':accent,k?accent:null,3);
- text(c,pct(v),sx+width+9,by+bh/2,135,17,C.ink,700,'left',12)})})}
+ text(c,fmtTab(v,d.isTma),sx+width+9,by+bh/2,135,17,C.ink,700,'left',12)})})}
  }))}
  return pages;
 }
 function heatPages(kind,index){
- const d=tabData(),hour=kind==='hora';
+ const d=tabData(),hour=kind==='hora',max=tabMax(d);
  const groups=hour?(d.visaoHora?.classificacoes||[]).filter(g=>g.classificacao===$('#hour-classification-filter')?.value):(index===null?d.evolucao:[d.evolucao[index]]);
  const pages=[];
  for(const g of groups.filter(Boolean)){
@@ -97,15 +99,15 @@ function heatPages(kind,index){
  if(!columns?.length)continue;
  const rowGroups=chunks(g.etapas||[],22), colGroups=chunks(columns,20);
  rowGroups.forEach((rows,ri)=>colGroups.forEach((cols,ci)=>pages.push({
- title:(hour?'Tabulações por hora | ':'Heatmap diário | ')+g.classificacao,sub:(hour?d.sub:'Mês de referência: '+d.ref)+'  |  '+cols[0]+' a '+cols[cols.length-1],
- foot:hour?'Cada coluna representa 100% da classificação. Valores percentuais do período selecionado.':'Representatividade diária dentro de cada classificação. Intensidade da cor: 0% a 100%.',
+ title:(hour?'Tabulações por hora | ':d.isTma?'Heatmap TMA | ':'Heatmap diário | ')+g.classificacao,sub:(hour?d.sub:'Mês de referência: '+d.ref)+'  |  '+cols[0]+' a '+cols[cols.length-1],
+ foot:hour?'Cada coluna representa 100% da classificação. Valores percentuais do período selecionado.':d.isTma?'TMA por dia. Intensidade da cor proporcional ao tempo. — indica ausência de dados.':'Representatividade diária dentro de cada classificação. Intensidade da cor: 0% a 100%.',
  draw(c){const x=95,y=233,w=1730,h=727,accent=classColor(g.classificacao),left=420,cw=(w-left-22)/cols.length,rh=Math.min(43,650/rows.length);
  box(c,x,y,w,h,'#fff');
  box(c,x+10,y+10,w-20,45,C.navy,null,6);text(c,'Tabulação',x+22,y+32,left-30,21,'#fff',700);
  cols.forEach((v,j)=>text(c,v,x+left+(j+.5)*cw,y+32,cw-4,17,'#fff',700,'center',10));
  rows.forEach((r,j)=>{const yy=y+60+j*rh;text(c,r.descricao||r.label,x+20,yy+rh/2,left-28,19,C.ink,700,'left',11);
- cols.forEach((v,k)=>{const n=Number(r.valores?.[ci*20+k]||0),a=Math.round((.06+Math.min(100,Math.max(0,n))*.0094)*255).toString(16).padStart(2,'0');
- box(c,x+left+k*cw+1,yy+1,cw-2,rh-2,accent+a,null,3);text(c,pct(n),x+left+(k+.5)*cw,yy+rh/2,cw-4,16,n>65?'#fff':C.ink,700,'center',10)})})}
+ cols.forEach((v,k)=>{const raw=r.valores?.[ci*20+k],n=Number(raw||0),pctColor=Math.min(100,Math.max(0,n/max*100)),a=Math.round((.06+pctColor*.0094)*255).toString(16).padStart(2,'0');
+ box(c,x+left+k*cw+1,yy+1,cw-2,rh-2,accent+a,null,3);text(c,fmtTab(d.isTma?raw:n,d.isTma),x+left+(k+.5)*cw,yy+rh/2,cw-4,16,pctColor>65?'#fff':C.ink,700,'center',10)})})}
  })));
  }
  return pages;

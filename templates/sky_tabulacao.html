@@ -401,7 +401,7 @@
           </select>
         </div>
         <button class="btn" type="submit">Aplicar filtros</button>
-        <a class="clear" href="{{ url_for('sky_tabulacao') }}">Último dia</a>
+        <a class="clear" href="{{ url_for('sky_tabulacao', metrica=metrica) }}">Último dia</a>
       </div>
     </form>
 
@@ -561,7 +561,7 @@
     }
     const tmaMax=Math.max(60,...graficos.flatMap(g=>g.etapas.flatMap(e=>[e.percentual||0,e.media_mes||0])),...evolucao.flatMap(g=>g.etapas.flatMap(e=>e.valores.map(v=>v||0))));
     const axisMax=isTma ? Math.ceil(tmaMax/30)*30 : 100;
-    if(isTma) document.querySelectorAll("[data-sky-slide]").forEach(b=>{b.hidden=true;});
+
 
 
     graficos.forEach(function(g, idx){
