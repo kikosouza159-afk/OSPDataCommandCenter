@@ -202,7 +202,7 @@
     .heatmap-grid{display:grid;gap:5px;min-width:max-content}
     .heatmap-header,.heatmap-row{
       display:grid;
-      grid-template-columns:150px repeat(var(--days),34px);
+      grid-template-columns:150px repeat(var(--days),{{ "66px" if metrica == "tma" else "34px" }});
       gap:5px;
       align-items:center;
     }
@@ -223,7 +223,7 @@
       padding:0 8px;border-radius:7px;
     }
     .heat-cell{
-      width:34px;height:28px;border-radius:7px;
+      width:{{ "66px" if metrica == "tma" else "34px" }};height:28px;border-radius:7px;
       border:1px solid rgba(148,163,184,.10);
       display:flex;align-items:center;justify-content:center;
       font-size:7px;font-weight:900;color:rgba(255,255,255,.90);
@@ -362,13 +362,14 @@
 
     <section class="hero">
       <div>
-        <h1>Representatividade de Tabulação</h1>
-        <p>Contato, CPC e Acordo usam sua própria base de 100%. O período selecionado é comparado diretamente com a média diária do mês de referência.</p>
+        <h1>{{ 'TMA por Tabulação' if metrica == 'tma' else 'Representatividade de Tabulação' }}</h1>
+        <p>{% if metrica == 'tma' %}Tempo médio de atendimento por tabulação, ponderado pela quantidade de chamadas com TMA disponível. O período é comparado com o mês de referência.{% else %}Cada classificação usa sua própria base de 100%. O período selecionado é comparado diretamente com a média diária do mês de referência.{% endif %}</p>
       </div>
       <div class="period">{{ periodo }}</div>
     </section>
 
     <form class="filters" method="get">
+      <input type="hidden" name="metrica" value="{{ metrica }}">
       <div class="filter-grid">
         <div class="field">
           <label>Mês</label>
@@ -404,8 +405,13 @@
       </div>
     </form>
 
+    <div class="sky-slide-actions" role="group" aria-label="Indicador de tabulação" style="margin:0 4px 14px">
+      {% for modo, nome in [('representatividade','Representatividade (%)'), ('tma','TMA (hh:mm:ss)')] %}
+        <button type="button" class="{{ 'btn' if metrica == modo else 'clear' }}" aria-pressed="{{ 'true' if metrica == modo else 'false' }}" data-metrica="{{ modo }}" style="cursor:pointer">{{ nome }}</button>
+      {% endfor %}
+    </div>
     <div class="note">
-      Barras sólidas = período selecionado. Barras de comparação = média diária de <strong>{{ mes_referencia }}</strong>. A escala é fixa de 0% a 100% nos três cards para manter a leitura uniforme.
+      {% if metrica == 'tma' %}Barras sólidas = TMA do período. Barras de comparação = TMA ponderado de <strong>{{ mes_referencia }}</strong>. Tempos ausentes não entram na média. A escala está em tempo.{% else %}Barras sólidas = período selecionado. Barras de comparação = média diária de <strong>{{ mes_referencia }}</strong>. A escala é fixa de 0% a 100%.{% endif %}
       {% if not segmentacao_disponivel %}<br><strong>Segmentação:</strong> a fonte atual de Tabulação ainda não possui Faixa de Atraso, por isso Prechurn/Churn fica desabilitado nesta visão até a dimensão ser carregada.{% endif %}
     </div>
 
@@ -416,7 +422,7 @@
     <div class="section-head">
       <div>
         <h2>Visão por classificação</h2>
-        <p>Representatividade das tabulações no período × média diária do mês.</p>
+        <p>{{ 'TMA das tabulações no período × TMA ponderado do mês.' if metrica == 'tma' else 'Representatividade das tabulações no período × média diária do mês.' }}</p>
       </div>
       <div class="sky-slide-actions"><span class="month-tag">Média {{ mes_referencia }}</span><button type="button" class="sky-slide-button" data-sky-slide="classificacao">↓ PNG · Todas as classificações</button></div>
     </div>
@@ -432,7 +438,7 @@
                 <small>Período × média do mês</small>
               </div>
             </div>
-            <span class="class-share">100% da classificação</span><button type="button" class="sky-slide-button" data-sky-slide="classificacao" data-sky-index="{{ loop.index0 }}">↓ PNG · Classificação</button>
+            <span class="class-share">{{ "Tempo médio" if metrica == "tma" else "100% da classificação" }}</span><button type="button" class="sky-slide-button" data-sky-slide="classificacao" data-sky-index="{{ loop.index0 }}">↓ PNG · Classificação</button>
           </div>
           <div class="chart-wrap">
             <canvas id="chart-{{ loop.index }}"></canvas>
@@ -441,6 +447,8 @@
       {% endfor %}
     </section>
 
+    {% if metrica != 'tma' and hora_disponivel %}
+    {% if hora_parcial %}<div class="note">A visão horária considera apenas as datas com dados horários disponíveis.</div>{% endif %}
     <div class="section-head">
       <div>
         <h2>Visão por Hora</h2>
@@ -467,6 +475,9 @@
       </article>
     </section>
 
+    {% else %}
+    <div class="note">Visão por hora indisponível nesta seleção: a nova carga possui consolidação diária, sem detalhamento horário.</div>
+    {% endif %}
     <div class="section-head">
       <div>
         <h2>Heatmap diário</h2>
@@ -515,6 +526,12 @@
       });
     }
 
+    const isTma = {{ (metrica == 'tma')|tojson }};
+    document.querySelectorAll("[data-metrica]").forEach(b=>b.addEventListener("click",()=>{
+      const url=new URL(window.location.href);
+      url.searchParams.set("metrica",b.dataset.metrica);
+      window.location.href=url.toString();
+    }));
     const graficos = {{ graficos|tojson }};
     const evolucao = {{ evolucao|tojson }};
     const visaoHora = {{ visao_hora|tojson }};
@@ -525,7 +542,7 @@
       "Outros": {bg:"rgba(167,139,250,.76)", border:"rgba(196,181,253,1)", soft:"rgba(196,181,253,.20)", dot:"#c4b5fd"}
     };
 
-    window.skySlideData={graficos,evolucao,visaoHora,sub:{{ periodo|tojson }}+'  |  '+(document.querySelector('select[name="segmento"]')?.selectedOptions[0]?.textContent.trim()||''),ref:{{ mes_referencia|tojson }}};
+    window.skySlideData={graficos,evolucao,visaoHora,isTma,sub:{{ periodo|tojson }}+'  |  '+(document.querySelector('select[name="segmento"]')?.selectedOptions[0]?.textContent.trim()||''),ref:{{ mes_referencia|tojson }}};
     Chart.register(ChartDataLabels);
 
     document.querySelectorAll(".dot").forEach(function(el){
@@ -534,9 +551,18 @@
       el.style.background=c.dot;
     });
 
-    function pct(v){
-      return Number(v || 0).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})+"%";
+    function timeLabel(v){
+      if(v===null || v===undefined || !Number.isFinite(Number(v))) return "—";
+      const s=Math.max(0,Math.round(Number(v)));
+      return [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(x=>String(x).padStart(2,"0")).join(":");
     }
+    function pct(v){
+      return isTma ? timeLabel(v) : Number(v || 0).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})+"%";
+    }
+    const tmaMax=Math.max(60,...graficos.flatMap(g=>g.etapas.flatMap(e=>[e.percentual||0,e.media_mes||0])),...evolucao.flatMap(g=>g.etapas.flatMap(e=>e.valores.map(v=>v||0))));
+    const axisMax=isTma ? Math.ceil(tmaMax/30)*30 : 100;
+    if(isTma) document.querySelectorAll("[data-sky-slide]").forEach(b=>{b.hidden=true;});
+
 
     graficos.forEach(function(g, idx){
       const labels=g.etapas.map(function(e){ return e.label; });
@@ -611,12 +637,12 @@
             x:{
               beginAtZero:true,
               min:0,
-              max:100,
+              max:axisMax,
               grid:{color:"rgba(148,163,184,.07)"},
               border:{display:false},
               ticks:{
-                stepSize:20,color:"#7890a4",font:{size:9,weight:"700"},
-                callback:function(v){ return v+"%"; }
+                stepSize:isTma?undefined:20,color:"#7890a4",font:{size:9,weight:"700"},
+                callback:function(v){ return isTma ? timeLabel(v) : v+"%"; }
               }
             },
             y:{
@@ -717,7 +743,7 @@
     const tooltip=document.getElementById("heatmap-tooltip");
 
     function heatAlpha(value){
-      const v=Math.max(0,Math.min(100,Number(value||0)));
+      const v=Math.max(0,Math.min(100,Number(value||0)*(isTma?100/axisMax:1)));
       return v===0 ? 0.06 : Math.max(0.16,Math.min(0.92,0.16+(v/100)*0.76));
     }
 
@@ -737,6 +763,7 @@
 
     function deltaText(delta){
       const sinal=delta>0?"+":"";
+      if(isTma) return (delta<0?"−":sinal)+timeLabel(Math.abs(delta));
       return sinal+Number(delta||0).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})+" p.p.";
     }
 
@@ -755,6 +782,7 @@
     }
 
     function showHeatTooltip(ev, item, etapa, dia, value){
+      if(isTma && (value===null || etapa.media===null)) return;
       const delta=Number(value||0)-Number(etapa.media||0);
       const status=delta>0.005?"Acima da média":(delta<-0.005?"Abaixo da média":"Na média");
       tooltip.innerHTML=
@@ -814,11 +842,11 @@
         row.appendChild(name);
 
         item.dias.forEach(function(dia,dayIdx){
-          const value=Number(etapa.valores[dayIdx]||0);
+          const value=isTma ? etapa.valores[dayIdx] : Number(etapa.valores[dayIdx]||0);
           const cell=document.createElement("div");
-          cell.className="heat-cell"+(value===0?" heat-empty":"");
+          cell.className="heat-cell"+((isTma?value===null:value===0)?" heat-empty":"");
           cell.style.background=heatColor(item.classificacao,value);
-          cell.textContent=value>=10 ? Math.round(value)+"%" : (value>=1 ? value.toLocaleString("pt-BR",{maximumFractionDigits:1})+"%" : "");
+          cell.textContent=isTma ? timeLabel(value) : (value>=10 ? Math.round(value)+"%" : (value>=1 ? value.toLocaleString("pt-BR",{maximumFractionDigits:1})+"%" : ""));
           cell.addEventListener("mouseenter",function(ev){showHeatTooltip(ev,item,etapa,dia,value);});
           cell.addEventListener("mousemove",moveHeatTooltip);
           cell.addEventListener("mouseleave",hideHeatTooltip);

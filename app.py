@@ -7661,7 +7661,7 @@ def _carregar_sky_tabulacao():
 
     horas = [f"H{h:02d}" for h in range(8, 21)]
     colunas = ["Data", "DispositionId", "Description", "Classificado", "Total", *horas]
-    colunas_com_segmento = ["Data", "DispositionId", "Description", "Classificado", "Faixa_Atraso", "Total", *horas]
+    colunas_com_segmento = ["Data", "DispositionId", "Description", "Classificado", "Faixa_Atraso", "Total", *horas, "TMA", "HoraDisponivel"]
 
     def _normalizar_classificacao(valor):
         texto = str(valor or "").strip()
@@ -7715,7 +7715,13 @@ def _carregar_sky_tabulacao():
                             CASE WHEN TRIM(COALESCE(h18,'')) ~ '^-?[0-9]+([.,][0-9]+)?$' THEN REPLACE(TRIM(h18),',','.')::numeric ELSE 0::numeric END AS "H18",
                             CASE WHEN TRIM(COALESCE(h19,'')) ~ '^-?[0-9]+([.,][0-9]+)?$' THEN REPLACE(TRIM(h19),',','.')::numeric ELSE 0::numeric END AS "H19",
                             CASE WHEN TRIM(COALESCE(h20,'')) ~ '^-?[0-9]+([.,][0-9]+)?$' THEN REPLACE(TRIM(h20),',','.')::numeric ELSE 0::numeric END AS "H20"
-                        FROM assistpay.gestor_negocio_tabulacoes_ada
+                         , COALESCE(q.payload->>'TMA', (
+                                SELECT t.total FROM assistpay.gestor_negocio_tabulacoes_ada t
+                                WHERE t.data=q.data AND t.disposition_id=q.disposition_id
+                                  AND LOWER(TRIM(t.visao))='tma' LIMIT 1
+                            )) AS "TMA",
+                            NOT (q.payload ? 'Quantidade') AS "HoraDisponivel"
+                        FROM assistpay.gestor_negocio_tabulacoes_ada q
                         WHERE LOWER(TRIM(visao)) = 'quantidade'
                         ORDER BY data, disposition_id
                     """)
@@ -7762,6 +7768,10 @@ def _carregar_sky_tabulacao():
     if "Faixa_Atraso" not in df.columns:
         df["Faixa_Atraso"] = None
 
+    if "TMA" not in df.columns:
+        df["TMA"] = None
+    if "HoraDisponivel" not in df.columns:
+        df["HoraDisponivel"] = True
     df = df[colunas_com_segmento].copy()
     df["Data"] = pd.to_datetime(df["Data"], errors="coerce")
     df["Total"] = pd.to_numeric(df["Total"], errors="coerce").fillna(0)
@@ -7786,6 +7796,7 @@ def sky_tabulacao():
     if not usuario_pode_acessar_visao(usuario, "sky-negocie-online", "tabulacao"):
         return acesso_negado()
 
+    metrica = "tma" if request.args.get("metrica") == "tma" else "representatividade"
     df = _carregar_sky_tabulacao()
     if df.empty:
         return render_template(
@@ -7794,6 +7805,9 @@ def sky_tabulacao():
             is_admin=usuario_e_admin(usuario),
             graficos=[],
             evolucao=[],
+            metrica=metrica,
+            hora_disponivel=False,
+            hora_parcial=False,
             visao_hora={"horas": [], "classificacoes": []},
             meses=[],
             mes_selecionado="",
@@ -8081,10 +8095,12 @@ def sky_tabulacao():
     # Visão por Hora: representatividade de cada tabulação dentro da
     # própria classificação em cada faixa horária.
     # A comparação mensal é feita por hora: 10h atual × média diária das 10h no mês.
-    if not filtrado.empty:
+    hora_disponivel = bool(filtrado["HoraDisponivel"].any())
+    hora_parcial = bool(hora_disponivel and not filtrado["HoraDisponivel"].all())
+    if hora_disponivel and metrica != "tma":
         horas_colunas = [f"H{h:02d}" for h in range(8, 21)]
         agrupado_hora = (
-            filtrado.groupby(
+            filtrado[filtrado["HoraDisponivel"]].groupby(
                 ["Classificado", "DispositionId", "Description"],
                 dropna=False,
                 as_index=False,
@@ -8112,7 +8128,7 @@ def sky_tabulacao():
             # Base mensal da classificação, usada para calcular a média diária
             # de representatividade em cada hora.
             mes_classe_hora = mes_ref[
-                mes_ref["Classificado"] == classificacao
+                (mes_ref["Classificado"] == classificacao) & mes_ref["HoraDisponivel"]
             ].copy()
 
             medias_mes_por_disp = {}
@@ -8208,6 +8224,11 @@ def sky_tabulacao():
                     }
                 )
 
+    if metrica == "tma":
+        from sky_tabulacao_daily import construir_tma
+        graficos, evolucao = construir_tma(filtrado, mes_ref, mes_referencia)
+        visao_hora["classificacoes"] = []
+
     if not filtrado.empty:
         dt_ini = filtrado["Data"].min()
         dt_fim = filtrado["Data"].max()
@@ -8226,6 +8247,9 @@ def sky_tabulacao():
         graficos=graficos,
         evolucao=evolucao,
         visao_hora=visao_hora,
+        metrica=metrica,
+        hora_disponivel=hora_disponivel,
+        hora_parcial=hora_parcial,
         meses=meses,
         mes_selecionado=mes_selecionado,
         datas=datas_raw,
@@ -8237,7 +8261,7 @@ def sky_tabulacao():
         mes_referencia=mes_referencia,
         segmento=segmento,
         segmentacao_disponivel=segmentacao_disponivel,
-        erro=None if graficos else "Nenhuma tabulação encontrada para os filtros selecionados.",
+        erro=None if graficos else ("TMA indisponível para os filtros selecionados." if metrica == "tma" else "Nenhuma tabulação encontrada para os filtros selecionados."),
     )
 
 # Rotas protegidas do comparativo Energisa, sem criar uma aplicação paralela.
