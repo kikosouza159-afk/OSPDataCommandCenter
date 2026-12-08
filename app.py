@@ -4801,7 +4801,9 @@ def aplicar_filtros(df):
         if datas_convertidas:
             df = df[df["DATA"].dt.normalize().isin(datas_convertidas)]
 
-    if faixa:
+    if faixa in ("pre_churn", "churn"):
+        df = df[df["Faixa_Atraso"].apply(classificar_faixa_funil) == faixa]
+    elif faixa:
         df = df[df["Faixa_Atraso"].astype(str) == faixa]
 
     if campaign_id and "CampaignId" in df.columns:
@@ -5226,9 +5228,13 @@ def montar_funil_comparativo_sky(df):
 
     options_a = build_funil_options_a()
     options_b = build_funil_options_b(df)
+    segmento_global = request.args.get("faixa", "")
+    if segmento_global in ("pre_churn", "churn"):
+        # O comparativo não deve oferecer o segmento oposto ao filtro global.
+        options_b = [o for o in options_b if o["segmento"] in ("total", segmento_global)]
 
-    default_a = "fixo:churn"
-    default_b = "camp:202:churn"
+    default_a = f"fixo:{segmento_global}" if segmento_global in ("pre_churn", "churn") else "fixo:churn"
+    default_b = f"camp:202:{segmento_global}" if segmento_global in ("pre_churn", "churn") else "camp:202:churn"
     if default_b not in {o["key"] for o in options_b}:
         default_b = options_b[0]["key"] if options_b else "camp:0:total"
 
@@ -5559,6 +5565,7 @@ def montar_faixa_atraso(df):
         largura = 6 + (safe_div(max(float(r["Cpc"]), float(r["Discado"])), denominador_barra) * 94)
         item = {
             "faixa": str(r["Faixa_Atraso"]),
+            "segmento_label": {"pre_churn": "Pré-Churn", "churn": "Churn"}.get(classificar_faixa_funil(r["Faixa_Atraso"]), "Sem classificação"),
             "mailing": br_number(r["MAILING"]),
             "discado": br_number(r["Discado"]),
             "contato": br_number(r["Contato"]),
@@ -7841,7 +7848,7 @@ def sky_tabulacao():
     # com seleção de múltiplos dias.
     ultimo_dia = df["Data"].max().normalize()
     primeira_abertura = not any(
-        chave in request.args for chave in ("mes", "datas", "inicio", "fim", "segmento")
+        chave in request.args for chave in ("mes", "datas", "inicio", "fim")
     )
 
     mes_param = request.args.get("mes")

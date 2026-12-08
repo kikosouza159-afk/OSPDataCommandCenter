@@ -363,7 +363,7 @@ tbody tr:hover{background:rgba(20,91,137,.28)}
       <div class="eyebrow">OLOS STRATEGY AND PLANNING</div>
       <h1>ASSISTPAY | <em>Comparativo Mensal</em></h1>
       <p class="subtitle">Visão consolidada dos principais indicadores operacionais • mesmos dias trabalhados nos dois meses</p>
-      <a class="back-link" href="{{ url_for('sky_negocie_online_index',tab='daily') }}">
+      <a class="back-link" href="{{ url_for('sky_negocie_online_index', tab='daily', faixa=segmento if segmento in ['pre_churn','churn'] else '') }}">
         <i data-lucide="arrow-left" width="17" height="17"></i> Voltar ao Cockpit Assistpay
       </a>
     </div>
@@ -384,8 +384,8 @@ tbody tr:hover{background:rgba(20,91,137,.28)}
         <div class="field">
           <label for="segmento">Segmento</label>
           <select id="segmento" name="segmento">
-            <option value="total" {% if segmento == 'total' %}selected{% endif %}>Churn + Prechurn</option>
-            <option value="pre_churn" {% if segmento == 'pre_churn' %}selected{% endif %}>Prechurn · até 60 dias</option>
+            <option value="total" {% if segmento == 'total' %}selected{% endif %}>Todos os segmentos</option>
+            <option value="pre_churn" {% if segmento == 'pre_churn' %}selected{% endif %}>Pré-Churn · até 60 dias</option>
             <option value="churn" {% if segmento == 'churn' %}selected{% endif %}>Churn · acima de 60 dias</option>
           </select>
         </div>

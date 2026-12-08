@@ -1768,12 +1768,18 @@ to { background-position: 0 55px; } }
           <small class="filter-help">Opcional: refine o mês selecionando dias específicos.</small>
         </div>
         <div class="field">
-          <label>Faixa atraso</label>
+          <label>Segmento / Faixa de atraso</label>
           <select name="faixa">
-            <option value="">Todas</option>
-            {% for faixa in dashboard.filtros.faixas %}
-            <option value="{{ faixa }}" {% if request.args.get('faixa') == faixa %}selected{% endif %}>{{ faixa }}</option>
-            {% endfor %}
+            <option value="">Todos os segmentos</option>
+            <optgroup label="Segmentos">
+              <option value="pre_churn" {% if request.args.get('faixa') == 'pre_churn' %}selected{% endif %}>Pré-Churn · até 60 dias</option>
+              <option value="churn" {% if request.args.get('faixa') == 'churn' %}selected{% endif %}>Churn · acima de 60 dias</option>
+            </optgroup>
+            <optgroup label="Faixas individuais">
+              {% for faixa in dashboard.filtros.faixas %}
+              <option value="{{ faixa }}" {% if request.args.get('faixa') == faixa %}selected{% endif %}>{{ faixa }}</option>
+              {% endfor %}
+            </optgroup>
           </select>
         </div>
         <div class="field">
@@ -1787,8 +1793,8 @@ to { background-position: 0 55px; } }
       {% if 'hora' in visoes_permitidas %}<button class="tab-btn" type="button" data-tab="hora">Hora a Hora</button>{% endif %}
       {% if 'mapa' in visoes_permitidas %}<button class="tab-btn" type="button" data-tab="mapa">Mapa Brasil</button>{% endif %}
       {% if 'funil' in visoes_permitidas %}<button class="tab-btn" type="button" data-tab="funil">Funil Comparativo</button>{% endif %}
-      {% if 'mensal' in visoes_permitidas %}<a class="tab-btn" href="{{ url_for('sky_comparativo_mensal') }}" style="text-decoration:none;display:inline-flex;align-items:center">Comparativo Mensal</a>{% endif %}
-      {% if 'tabulacao' in visoes_permitidas %}<a class="tab-btn" href="{{ url_for('sky_tabulacao') }}" style="text-decoration:none;display:inline-flex;align-items:center">Tabulação</a>{% endif %}
+      {% if 'mensal' in visoes_permitidas %}<a class="tab-btn" href="{{ url_for('sky_comparativo_mensal', segmento=request.args.get('faixa') if request.args.get('faixa') in ['pre_churn','churn'] else 'total') }}" style="text-decoration:none;display:inline-flex;align-items:center">Comparativo Mensal</a>{% endif %}
+      {% if 'tabulacao' in visoes_permitidas %}<a class="tab-btn" href="{{ url_for('sky_tabulacao', segmento=request.args.get('faixa') if request.args.get('faixa') in ['pre_churn','churn'] else 'total') }}" style="text-decoration:none;display:inline-flex;align-items:center">Tabulação</a>{% endif %}
     </nav>
 
     <section id="daily" class="tab-content active">
@@ -1875,11 +1881,17 @@ to { background-position: 0 55px; } }
               <p>Leitura exclusiva da aba Unique, sem duplicidade de registros no funil.</p>
             </div>
           </div>
+          {% if request.args.get('faixa') %}
+            <div class="unique-period">Todos os segmentos</div>
+          {% endif %}
           {% if dashboard.unique.disponivel %}
             <div class="unique-period"><strong>{{ dashboard.unique.modo }}</strong> · {{ dashboard.unique.periodo }}</div>
           {% endif %}
         </div>
 
+        {% if request.args.get('faixa') %}
+          <div class="unique-empty" style="margin-bottom:12px;">Unique e Unique Acumulado: os dados de origem não possuem faixa de atraso. Os indicadores abaixo permanecem consolidados, sem o recorte selecionado.</div>
+        {% endif %}
         {% if dashboard.unique.disponivel %}
           <div class="unique-cards">
             {% for card in dashboard.unique.cards %}
@@ -1968,7 +1980,7 @@ to { background-position: 0 55px; } }
             {% for faixa in dashboard.faixa_atraso.cards %}
               <div class="faixa-row">
                 <div class="faixa-top">
-                  <strong>{{ faixa.faixa }}</strong>
+                  <strong>{{ faixa.faixa }} · {{ faixa.segmento_label }}</strong>
                   <span>{{ faixa.share_cpc_fmt }} dos CPCs</span>
                 </div>
                 <div class="faixa-bar"><span style="width: {{ faixa.width }}%"></span></div>
@@ -2136,12 +2148,13 @@ to { background-position: 0 55px; } }
       <div class="funil-compare-wrap">
         <form class="panel funil-filter-panel" method="get">
           <input type="hidden" name="tab" value="funil">
+          <input type="hidden" name="mes" value="{{ request.args.get('mes', '') }}">
           <input type="hidden" name="datas" value="{{ request.args.get('datas', '') }}">
           <input type="hidden" name="faixa" value="{{ request.args.get('faixa', '') }}">
 
           <div class="funil-filter-title">
             <h2>Funil Comparativo | Fixo total x Realizado x Projeção</h2>
-            <p>Campanha A usa valores fixos totais. Mailing B considera a soma distinta das faixas de atraso: Mês usa média dos valores distintos por dia e Dia usa a soma distinta das faixas do dia.</p>
+            <p>Campanha A usa valores fixos históricos, sem reclassificação por atraso. Mailing B considera a soma distinta das faixas de atraso: Mês usa média dos valores distintos por dia e Dia usa a soma distinta das faixas do dia.</p>
           </div>
 
           <div class="funil-filter-fields">
