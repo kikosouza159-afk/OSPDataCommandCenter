@@ -5086,12 +5086,12 @@ FUNIL_FIXO_REFERENCIA = {
 
 FUNIL_B_SEGMENTOS_202 = {
     "202_pre_churn": {
-        "label": "Campanha 202 · Pré Churn até 90 dias",
+        "label": "Campanha 202 · Pré Churn até 60 dias",
         "campaign_id": 202,
         "segmento": "pre_churn"
     },
     "202_churn": {
-        "label": "Campanha 202 · Churn acima de 90 dias",
+        "label": "Campanha 202 · Churn acima de 60 dias",
         "campaign_id": 202,
         "segmento": "churn"
     }
@@ -5102,8 +5102,8 @@ def classificar_faixa_funil(valor):
     """Classifica a faixa de atraso para o funil comparativo.
 
     Regra aplicada:
-    - até 90 dias => Pré Churn
-    - acima de 90 dias => Churn
+    - até 60 dias => Pré Churn
+    - acima de 60 dias => Churn
     """
     texto = str(valor or "").strip().lower()
     if not texto:
@@ -5119,7 +5119,7 @@ def classificar_faixa_funil(valor):
         return ""
 
     maior_dia = max(nums)
-    return "pre_churn" if maior_dia <= 90 else "churn"
+    return "pre_churn" if maior_dia <= 60 else "churn"
 
 # ===== FUNIL COMPARATIVO SKY A x B =====
 
@@ -5159,8 +5159,8 @@ def build_funil_options_b(df):
 
     Campanha B fica apenas com opções da base:
     - Campanha N · Total selecionado
-    - Campanha N · Pré Churn até 90 dias
-    - Campanha N · Churn acima de 90 dias
+    - Campanha N · Pré Churn até 60 dias
+    - Campanha N · Churn acima de 60 dias
     """
     options = []
 
@@ -5181,14 +5181,14 @@ def build_funil_options_b(df):
         })
         options.append({
             "key": f"camp:{cid}:pre_churn",
-            "label": f"Campanha {cid} · Pré Churn até 90 dias",
+            "label": f"Campanha {cid} · Pré Churn até 60 dias",
             "tipo": "campanha",
             "campaign_id": cid,
             "segmento": "pre_churn"
         })
         options.append({
             "key": f"camp:{cid}:churn",
-            "label": f"Campanha {cid} · Churn acima de 90 dias",
+            "label": f"Campanha {cid} · Churn acima de 60 dias",
             "tipo": "campanha",
             "campaign_id": cid,
             "segmento": "churn"
@@ -5211,7 +5211,7 @@ def montar_funil_comparativo_sky(df):
 
     Campanha A usa somente valores fixos totais.
     Campanha B usa campanhas da base, total ou segmentadas por faixa de atraso:
-      até 90 dias => Pré Churn; acima de 90 dias => Churn.
+      até 60 dias => Pré Churn; acima de 60 dias => Churn.
 
     Campanha B segue como somatória dos dias selecionados quando for campanha da base.
     Projeção = Campanha B / dias trabalhados selecionados * dias trabalhados do mês (seg a sáb).
