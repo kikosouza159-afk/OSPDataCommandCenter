@@ -1661,6 +1661,7 @@ to { background-position: 0 55px; } }
     .faixa-metric { padding: 8px 9px; border-radius: 12px; background: rgba(148,163,184,.07); border: 1px solid rgba(148,163,184,.10); }
     .faixa-metric small { display: block; color: #94a3b8; font-size: 10px; font-weight: 800; margin-bottom: 3px; text-transform: uppercase; }
     .faixa-metric b { display: block; font-size: 13px; color: #e5e7eb; }
+    .faixa-metric .faixa-share { display: block; margin-top: 4px; color: #93c5fd; font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .faixa-empty { color: #94a3b8; padding: 12px; margin: 0; }
     @media (max-width: 1050px) {
       .faixa-metrics { grid-template-columns: repeat(2, minmax(120px, 1fr)); }
@@ -1975,7 +1976,7 @@ to { background-position: 0 55px; } }
       <section class="grid">
         <div class="panel faixa-card">
           <h2 class="section-title">Funil por faixa de atraso</h2>
-          <p class="faixa-subtitle">Leitura do volume e eficiência por régua de atraso. A barra considera o maior volume entre Discado e CPC para facilitar a comparação visual.</p>
+          <p class="faixa-subtitle">Leitura do volume e eficiência por régua de atraso. O percentual azul indica a representatividade da faixa no total do respectivo indicador, considerando os filtros selecionados. A barra considera o maior volume entre Discado e CPC para facilitar a comparação visual.</p>
           <div class="faixa-funnel-list">
             {% for faixa in dashboard.faixa_atraso.cards %}
               <div class="faixa-row">
@@ -1985,10 +1986,10 @@ to { background-position: 0 55px; } }
                 </div>
                 <div class="faixa-bar"><span style="width: {{ faixa.width }}%"></span></div>
                 <div class="faixa-metrics">
-                  <div class="faixa-metric"><small>Discado</small><b>{{ faixa.discado }}</b></div>
-                  <div class="faixa-metric"><small>Contato</small><b>{{ faixa.contato }}</b></div>
-                  <div class="faixa-metric"><small>CPC</small><b>{{ faixa.cpc }}</b></div>
-                  <div class="faixa-metric"><small>Acordo</small><b>{{ faixa.acordo }}</b></div>
+                  <div class="faixa-metric"><small>Discado</small><b>{{ faixa.discado }}</b><span class="faixa-share" title="Representatividade no total de Discado dos filtros selecionados">{{ faixa.share_discado_fmt }}</span></div>
+                  <div class="faixa-metric"><small>Contato</small><b>{{ faixa.contato }}</b><span class="faixa-share" title="Representatividade no total de Contato dos filtros selecionados">{{ faixa.share_contato_fmt }}</span></div>
+                  <div class="faixa-metric"><small>CPC</small><b>{{ faixa.cpc }}</b><span class="faixa-share" title="Representatividade no total de CPC dos filtros selecionados">{{ faixa.share_cpc_fmt }}</span></div>
+                  <div class="faixa-metric"><small>Acordo</small><b>{{ faixa.acordo }}</b><span class="faixa-share" title="Representatividade no total de Acordo dos filtros selecionados">{{ faixa.share_acordo_fmt }}</span></div>
                   <div class="faixa-metric"><small>HIT %</small><b>{{ faixa.hit }}</b></div>
                   <div class="faixa-metric"><small>CPC %</small><b>{{ faixa.loc }}</b></div>
                   <div class="faixa-metric"><small>Conversão</small><b>{{ faixa.conversao }}</b></div>

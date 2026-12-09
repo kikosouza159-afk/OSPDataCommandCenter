@@ -5554,7 +5554,9 @@ def montar_faixa_atraso(df):
     faixa_df = faixa_df.sort_values(["ordem", "Faixa_Atraso"]).drop(columns=["ordem"])
 
     total_discado = float(faixa_df["Discado"].sum())
+    total_contato = float(faixa_df["Contato"].sum())
     total_cpc = float(faixa_df["Cpc"].sum())
+    total_acordo = float(faixa_df["Acordo"].sum())
     max_cpc = float(faixa_df["Cpc"].max()) if len(faixa_df) else 0
     max_discado = float(faixa_df["Discado"].max()) if len(faixa_df) else 0
     denominador_barra = max(max_cpc, max_discado, 1)
@@ -5577,7 +5579,9 @@ def montar_faixa_atraso(df):
             "spin": br_number(r["Spin"], 2),
             "tma": seconds_to_hhmmss(r["TMA"]),
             "share_discado_fmt": br_percent(safe_div(r["Discado"], total_discado)),
+            "share_contato_fmt": br_percent(safe_div(r["Contato"], total_contato)),
             "share_cpc_fmt": br_percent(safe_div(r["Cpc"], total_cpc)),
+            "share_acordo_fmt": br_percent(safe_div(r["Acordo"], total_acordo)),
             "width": round(min(100, max(6, largura)), 2),
         }
         cards.append(item)
