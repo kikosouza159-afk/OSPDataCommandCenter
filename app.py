@@ -4777,10 +4777,21 @@ def adicionar_uf(df):
     return df
 
 
+def carteira_sky_selecionada():
+    """Filtro único de carteira, com compatibilidade para links antigos."""
+    valor = request.args.get("carteira")
+    if valor is None:
+        valor = request.args.get("segmento", request.args.get("faixa", "total"))
+    valor = str(valor or "total").strip().lower().replace("-", "_")
+    if valor == "prechurn":
+        valor = "pre_churn"
+    return valor if valor in ("pre_churn", "churn") else "total"
+
+
 def aplicar_filtros(df):
     datas = request.args.get("datas", "").strip()
     mes = request.args.get("mes", "").strip()
-    faixa = request.args.get("faixa", "")
+    faixa = carteira_sky_selecionada()
     campaign_id = request.args.get("campaign_id", "")
 
     if mes:
@@ -4803,8 +4814,6 @@ def aplicar_filtros(df):
 
     if faixa in ("pre_churn", "churn"):
         df = df[df["Faixa_Atraso"].apply(classificar_faixa_funil) == faixa]
-    elif faixa:
-        df = df[df["Faixa_Atraso"].astype(str) == faixa]
 
     if campaign_id and "CampaignId" in df.columns:
         df = df[df["CampaignId"].astype(float).astype(int).astype(str) == str(campaign_id)]
@@ -5088,12 +5097,12 @@ FUNIL_FIXO_REFERENCIA = {
 
 FUNIL_B_SEGMENTOS_202 = {
     "202_pre_churn": {
-        "label": "Campanha 202 · Pré Churn até 60 dias",
+        "label": "Campanha 202 · Pré Churn até 90 dias",
         "campaign_id": 202,
         "segmento": "pre_churn"
     },
     "202_churn": {
-        "label": "Campanha 202 · Churn acima de 60 dias",
+        "label": "Campanha 202 · Churn acima de 90 dias",
         "campaign_id": 202,
         "segmento": "churn"
     }
@@ -5104,8 +5113,8 @@ def classificar_faixa_funil(valor):
     """Classifica a faixa de atraso para o funil comparativo.
 
     Regra aplicada:
-    - até 60 dias => Pré Churn
-    - acima de 60 dias => Churn
+    - até 90 dias => Pré Churn
+    - acima de 90 dias => Churn
     """
     texto = str(valor or "").strip().lower()
     if not texto:
@@ -5121,7 +5130,7 @@ def classificar_faixa_funil(valor):
         return ""
 
     maior_dia = max(nums)
-    return "pre_churn" if maior_dia <= 60 else "churn"
+    return "pre_churn" if maior_dia <= 90 else "churn"
 
 # ===== FUNIL COMPARATIVO SKY A x B =====
 
@@ -5161,8 +5170,8 @@ def build_funil_options_b(df):
 
     Campanha B fica apenas com opções da base:
     - Campanha N · Total selecionado
-    - Campanha N · Pré Churn até 60 dias
-    - Campanha N · Churn acima de 60 dias
+    - Campanha N · Pré Churn até 90 dias
+    - Campanha N · Churn acima de 90 dias
     """
     options = []
 
@@ -5183,14 +5192,14 @@ def build_funil_options_b(df):
         })
         options.append({
             "key": f"camp:{cid}:pre_churn",
-            "label": f"Campanha {cid} · Pré Churn até 60 dias",
+            "label": f"Campanha {cid} · Pré Churn até 90 dias",
             "tipo": "campanha",
             "campaign_id": cid,
             "segmento": "pre_churn"
         })
         options.append({
             "key": f"camp:{cid}:churn",
-            "label": f"Campanha {cid} · Churn acima de 60 dias",
+            "label": f"Campanha {cid} · Churn acima de 90 dias",
             "tipo": "campanha",
             "campaign_id": cid,
             "segmento": "churn"
@@ -5213,7 +5222,7 @@ def montar_funil_comparativo_sky(df):
 
     Campanha A usa somente valores fixos totais.
     Campanha B usa campanhas da base, total ou segmentadas por faixa de atraso:
-      até 60 dias => Pré Churn; acima de 60 dias => Churn.
+      até 90 dias => Pré Churn; acima de 90 dias => Churn.
 
     Campanha B segue como somatória dos dias selecionados quando for campanha da base.
     Projeção = Campanha B / dias trabalhados selecionados * dias trabalhados do mês (seg a sáb).
@@ -5228,13 +5237,14 @@ def montar_funil_comparativo_sky(df):
 
     options_a = build_funil_options_a()
     options_b = build_funil_options_b(df)
-    segmento_global = request.args.get("faixa", "")
+    segmento_global = carteira_sky_selecionada()
     if segmento_global in ("pre_churn", "churn"):
         # O comparativo não deve oferecer o segmento oposto ao filtro global.
-        options_b = [o for o in options_b if o["segmento"] in ("total", segmento_global)]
+        options_b = [o for o in options_b if o["segmento"] == "total"]
+        options_a = [o for o in options_a if o.get("fixo") == segmento_global]
 
     default_a = f"fixo:{segmento_global}" if segmento_global in ("pre_churn", "churn") else "fixo:churn"
-    default_b = f"camp:202:{segmento_global}" if segmento_global in ("pre_churn", "churn") else "camp:202:churn"
+    default_b = "camp:202:total" if segmento_global in ("pre_churn", "churn") else "camp:202:churn"
     if default_b not in {o["key"] for o in options_b}:
         default_b = options_b[0]["key"] if options_b else "camp:0:total"
 
@@ -5949,6 +5959,7 @@ def sky_negocie_online_index() -> str:
         'sky_negocie_online.html',
         dashboard=dashboard,
         usuario=usuario,
+        carteira=carteira_sky_selecionada(),
         visoes_permitidas=permitidas,
         is_admin=usuario_e_admin(usuario)
     )
@@ -7514,9 +7525,7 @@ def sky_comparativo_mensal():
     atual = atual if atual in disponiveis else atual_padrao
     anterior = anterior if anterior in disponiveis else ant_padrao
 
-    segmento = request.args.get("segmento", "total").strip().lower()
-    if segmento not in ("total", "pre_churn", "churn"):
-        segmento = "total"
+    segmento = carteira_sky_selecionada()
 
     df_segmento = df.copy()
     if segmento in ("pre_churn", "churn") and "Faixa_Atraso" in df_segmento.columns:
@@ -7829,7 +7838,7 @@ def sky_tabulacao():
             data_max="",
             periodo="Sem dados disponíveis",
             mes_referencia="",
-            segmento="total",
+            segmento=carteira_sky_selecionada(),
             segmentacao_disponivel=False,
             erro="A base de tabulação está vazia ou indisponível.",
         )
@@ -7868,9 +7877,7 @@ def sky_tabulacao():
     datas_raw = request.args.get("datas", "").strip()
     inicio_raw = request.args.get("inicio", "").strip()
     fim_raw = request.args.get("fim", "").strip()
-    segmento = request.args.get("segmento", "total").strip().lower()
-    if segmento not in ("total", "pre_churn", "churn"):
-        segmento = "total"
+    segmento = carteira_sky_selecionada()
 
     segmentacao_disponivel = (
         "Faixa_Atraso" in df.columns
@@ -7902,9 +7909,12 @@ def sky_tabulacao():
     fim_dt = _parse_data_filtro(fim_raw)
 
     filtrado = df.copy()
-    if segmento in ("pre_churn", "churn") and segmentacao_disponivel:
-        filtrado["SegmentoFiltro"] = filtrado["Faixa_Atraso"].apply(classificar_faixa_funil)
-        filtrado = filtrado[filtrado["SegmentoFiltro"] == segmento].copy()
+    if segmento in ("pre_churn", "churn"):
+        if segmentacao_disponivel:
+            filtrado["SegmentoFiltro"] = filtrado["Faixa_Atraso"].apply(classificar_faixa_funil)
+            filtrado = filtrado[filtrado["SegmentoFiltro"] == segmento].copy()
+        else:
+            filtrado = filtrado.iloc[0:0].copy()
 
     if mes_selecionado:
         filtrado = filtrado[filtrado["Data"].dt.strftime("%Y-%m") == mes_selecionado]
@@ -7927,9 +7937,12 @@ def sky_tabulacao():
     )
     mes_ref_key = data_referencia.strftime("%Y-%m")
     mes_ref = df[df["Data"].dt.strftime("%Y-%m") == mes_ref_key].copy()
-    if segmento in ("pre_churn", "churn") and segmentacao_disponivel:
-        mes_ref["SegmentoFiltro"] = mes_ref["Faixa_Atraso"].apply(classificar_faixa_funil)
-        mes_ref = mes_ref[mes_ref["SegmentoFiltro"] == segmento].copy()
+    if segmento in ("pre_churn", "churn"):
+        if segmentacao_disponivel:
+            mes_ref["SegmentoFiltro"] = mes_ref["Faixa_Atraso"].apply(classificar_faixa_funil)
+            mes_ref = mes_ref[mes_ref["SegmentoFiltro"] == segmento].copy()
+        else:
+            mes_ref = mes_ref.iloc[0:0].copy()
     mes_referencia = f"{meses_pt[data_referencia.month - 1]}/{data_referencia.year}"
 
     graficos = []

@@ -356,7 +356,7 @@
       </div>
       <div class="top-actions">
         {% if is_admin %}<span class="admin-badge">ADMIN</span>{% else %}<span class="admin-badge">ACESSO LIBERADO</span>{% endif %}
-        <a class="back" href="{{ url_for('sky_negocie_online_index', faixa=segmento if segmento in ['pre_churn','churn'] and segmentacao_disponivel else '') }}">Voltar ao Cockpit</a>
+        <a class="back" href="{{ url_for('sky_negocie_online_index', carteira=segmento) }}">Voltar ao Cockpit</a>
       </div>
     </header>
 
@@ -393,11 +393,11 @@
           >
         </div>
         <div class="field">
-          <label>Segmento</label>
-          <select name="segmento" {% if not segmentacao_disponivel %}disabled title="A fonte atual de Tabulação não possui Faixa de Atraso"{% endif %}>
-            <option value="total" {% if segmento == 'total' %}selected{% endif %}>Todos os segmentos</option>
-            <option value="pre_churn" {% if segmento == 'pre_churn' %}selected{% endif %}>Pré-Churn · até 60 dias</option>
-            <option value="churn" {% if segmento == 'churn' %}selected{% endif %}>Churn · acima de 60 dias</option>
+          <label>Carteira</label>
+          <select name="carteira">
+            <option value="total" {% if segmento == 'total' %}selected{% endif %}>Todas as carteiras</option>
+            <option value="pre_churn" {% if segmento == 'pre_churn' %}selected{% endif %}>Prechurn</option>
+            <option value="churn" {% if segmento == 'churn' %}selected{% endif %}>Churn</option>
           </select>
         </div>
         <button class="btn" type="submit">Aplicar filtros</button>
@@ -412,7 +412,7 @@
     </div>
     <div class="note">
       {% if metrica == 'tma' %}Barras sólidas = TMA do período. Barras de comparação = TMA ponderado de <strong>{{ mes_referencia }}</strong>. Tempos ausentes não entram na média. A escala está em tempo.{% else %}Barras sólidas = período selecionado. Barras de comparação = média diária de <strong>{{ mes_referencia }}</strong>. A escala é fixa de 0% a 100%.{% endif %}
-      {% if not segmentacao_disponivel %}<br><strong>Segmentação:</strong> a fonte atual de Tabulação ainda não possui Faixa de Atraso, por isso Prechurn/Churn fica desabilitado nesta visão até a dimensão ser carregada.{% endif %}
+      {% if not segmentacao_disponivel %}<br><strong>Carteira:</strong> a fonte atual de Tabulação não possui faixa de atraso. Os dados por carteira estão indisponíveis; selecione Todas as carteiras para consultar o consolidado.{% endif %}
     </div>
 
     {% if erro %}
@@ -542,7 +542,7 @@
       "Outros": {bg:"rgba(167,139,250,.76)", border:"rgba(196,181,253,1)", soft:"rgba(196,181,253,.20)", dot:"#c4b5fd"}
     };
 
-    window.skySlideData={graficos,evolucao,visaoHora,isTma,sub:{{ periodo|tojson }}+'  |  '+(document.querySelector('select[name="segmento"]')?.selectedOptions[0]?.textContent.trim()||''),ref:{{ mes_referencia|tojson }}};
+    window.skySlideData={graficos,evolucao,visaoHora,isTma,sub:{{ periodo|tojson }}+'  |  '+(document.querySelector('select[name="carteira"]')?.selectedOptions[0]?.textContent.trim()||''),ref:{{ mes_referencia|tojson }}};
     Chart.register(ChartDataLabels);
 
     document.querySelectorAll(".dot").forEach(function(el){
