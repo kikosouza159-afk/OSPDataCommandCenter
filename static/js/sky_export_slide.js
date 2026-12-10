@@ -27,7 +27,7 @@ function monthly(){
  const table=$('.comparison-panel table');
  if(!table||!panels.length)throw Error('Não há dados para exportar.');
  return {panels,headers:all('thead th',table).map(txt),rows:all('tbody tr',table).map(r=>({cells:all('td',r).map(txt),color:color(r.querySelector('.compare-change'))})),
- subtitle:[selected('#anterior')+' × '+selected('#atual'),selected('#segmento'),($('#dias')?.defaultValue||'')+' dias trabalhados'].join('  |  ')};
+ subtitle:[selected('#anterior')+' × '+selected('#atual'),selected('#carteira')||selected('#segmento'),($('#dias')?.defaultValue||'')+' dias trabalhados'].join('  |  ')};
 }
 function drawFunnel(c,p,x,y,w,h,i,compact){
  const accent=i?C.orange:C.blue;
@@ -73,22 +73,33 @@ const fmtTab=(v,tma)=>{if(v==null)return '—';if(!tma)return pct(v);const s=Mat
 const tabMax=d=>d.isTma?Math.ceil(Math.max(60,...d.graficos.flatMap(g=>g.etapas.flatMap(e=>[e.percentual||0,e.media_mes||0])),...d.evolucao.flatMap(g=>g.etapas.flatMap(e=>e.valores.map(v=>v||0))))/30)*30:100;
 const chunks=(a,n)=>Array.from({length:Math.ceil(a.length/n)},(_,i)=>a.slice(i*n,(i+1)*n));
 function classPages(index){
- const d=tabData(), max=tabMax(d), groups=index===null?d.graficos:[d.graficos[index]];
- const pages=[];
- for(const g of groups.filter(Boolean)){
- const parts=chunks(g.etapas||[],15);
- parts.forEach((rows,p)=>pages.push({title:(d.isTma?'TMA | ':'Tabulações | ')+g.classificacao,sub:d.sub+'  |  Média '+d.ref,
+ const d=tabData(),max=tabMax(d),order=['Contato','CPC','Acordo'];
+ const groups=order.map(n=>d.graficos.find(g=>g.classificacao===n)).filter(g=>g&&g.etapas?.length);
+ if(!groups.length) return [];
+ const x=95,w=1730,sx=600,sw=980,gap=18,step=48;
+ const panels=groups.map(g=>({g,rows:g.etapas,h:108+step*g.etapas.length}));
+ const contentH=panels.reduce((s,p)=>s+p.h,0)+gap*(panels.length-1);
+ return [{title:d.isTma?'TMA | Visão por classificação':'Tabulações | Visão por classificação',
+ sub:d.sub+'  |  Média '+d.ref, height:Math.max(1080,233+contentH+120),
  foot:d.isTma?'Barras sólidas: TMA do período. Barras claras: TMA ponderado do mês. Tempos ausentes não entram na média.':'Barras sólidas: período selecionado. Barras claras: média diária do mês. Escala fixa de 0% a 100%.',
- draw(c){const x=95,y=233,w=1730,h=727,accent=classColor(g.classificacao),sx=600,sw=980;
- box(c,x,y,w,h,'#fff');box(c,x+20,y+16,22,16,accent,null,3);text(c,'Período',x+53,y+24,190,20,C.ink,700);box(c,x+230,y+16,22,16,accent+'40',accent,3);text(c,'Média do mês',x+265,y+24,280,20,C.ink,700);
- for(let i=0;i<=5;i++){const v=max*i/5,xx=sx+sw*i/5;c.strokeStyle=C.line;c.beginPath();c.moveTo(xx,y+65);c.lineTo(xx,y+h-16);c.stroke();text(c,d.isTma?fmtTab(v,true):v+'%',xx,y+52,85,15,C.muted,400,'center')}
- const step=Math.min(65,635/rows.length);rows.forEach((r,j)=>{const yy=y+71+j*step;
+ draw(c){
+ let y=233;
+ for(const {g,rows,h} of panels){
+ const accent=classColor(g.classificacao);
+ box(c,x,y,w,h,'#fff');
+ box(c,x+20,y+17,7,32,accent,null,3);
+ text(c,g.classificacao,x+39,y+33,450,30,accent,700);
+ box(c,x+570,y+24,22,16,accent,null,3);text(c,'Período',x+603,y+32,160,20,C.ink,700);
+ box(c,x+795,y+24,22,16,accent+'40',accent,3);text(c,'Média do mês',x+830,y+32,280,20,C.ink,700);
+ for(let i=0;i<=5;i++){const v=max*i/5,xx=sx+sw*i/5;c.strokeStyle=C.line;c.beginPath();c.moveTo(xx,y+79);c.lineTo(xx,y+h-15);c.stroke();text(c,d.isTma?fmtTab(v,true):v+'%',xx,y+66,85,15,C.muted,400,'center')}
+ rows.forEach((r,j)=>{const yy=y+84+j*step;
  text(c,r.descricao||r.label,x+20,yy+step*.46,480,21,C.ink,700,'left',12);
- [r.percentual,r.media_mes].forEach((v,k)=>{const width=Math.max(0,Math.min(max,Number(v)||0))*sw/max,by=yy+3+k*(step/2),bh=Math.max(6,step/2-6);
+ [r.percentual,r.media_mes].forEach((v,k)=>{const width=Math.max(0,Math.min(max,Number(v)||0))*sw/max,by=yy+3+k*(step/2),bh=step/2-6;
  if(width>0)box(c,sx,by,width,bh,k?accent+'40':accent,k?accent:null,3);
- text(c,fmtTab(v,d.isTma),sx+width+9,by+bh/2,135,17,C.ink,700,'left',12)})})}
- }))}
- return pages;
+ text(c,fmtTab(v,d.isTma),sx+width+9,by+bh/2,135,17,C.ink,700,'left',12)})});
+ y+=h+gap;
+ }
+ }}];
 }
 function heatPages(kind,index){
  const d=tabData(),hour=kind==='hora',max=tabMax(d);
@@ -115,12 +126,16 @@ function heatPages(kind,index){
 let background;
 async function createPNG(page,index,count){
  if(!background){const img=new Image();img.src=bgUrl;await img.decode();background=img}
- const canvas=document.createElement('canvas');canvas.width=1920;canvas.height=1080;const c=canvas.getContext('2d');
- c.drawImage(background,0,0,1920,1080);
+ const canvas=document.createElement('canvas');canvas.width=1920;canvas.height=page.height||1080;const c=canvas.getContext('2d');
+ if(canvas.height===1080)c.drawImage(background,0,0,1920,1080);
+ else {const bw=background.naturalWidth,bh=background.naturalHeight,sy=bh*233/1080,ey=bh*960/1080;
+ c.drawImage(background,0,0,bw,sy,0,0,1920,233);
+ c.drawImage(background,0,sy,bw,ey-sy,0,233,1920,canvas.height-353);
+ c.drawImage(background,0,ey,bw,bh-ey,0,canvas.height-120,1920,120);}
  text(c,'SKY  /  ASSISTPAY  /  PERFORMANCE OPERACIONAL',95,126,1640,19,C.orange,700);
  text(c,page.title,95,169,1705,43,C.navy,700);
  text(c,page.sub,95,210,1705,21,C.muted);
- page.draw(c);text(c,page.foot,95,990,1690,18,C.muted);
+ page.draw(c);text(c,page.foot,95,canvas.height-90,1690,18,C.muted);
  if(count>1)text(c,'Slide '+(index+1)+' de '+count,95,1019,1600,17,C.muted,700);
  const b=await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('Falha na geração do PNG.')),'image/png'));
  return URL.createObjectURL(b);
@@ -129,7 +144,7 @@ function save(url,name){const a=document.createElement('a');a.href=url;a.downloa
 async function exportSlides(kind,index){
  const pages=kind==='classificacao'?classPages(index):kind==='hora'||kind==='heatmap'?heatPages(kind,index):monthlyPages(kind);
  if(!pages.length)throw Error('Não há dados para o filtro selecionado.');
- const name=(i)=>'SKY_'+kind+'_'+(i+1)+'.png';
+ const name=(i)=>kind==='classificacao'?'SKY_Tabulacao_Contato_CPC_Acordo.png':'SKY_'+kind+'_'+(i+1)+'.png';
  if(pages.length===1){const url=await createPNG(pages[0],0,1);save(url,name(0));setTimeout(()=>URL.revokeObjectURL(url),30000);return}
  const dialog=document.createElement('dialog');dialog.style.cssText='max-width:520px;width:90vw;border:1px solid #aeb9ca;border-radius:14px;background:#fff;color:#17243d;padding:24px;font:15px Arial';
  const title=document.createElement('h2');title.textContent='Exportar '+pages.length+' slides PNG';dialog.append(title);

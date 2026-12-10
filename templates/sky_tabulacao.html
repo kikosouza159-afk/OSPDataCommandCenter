@@ -424,7 +424,7 @@
         <h2>Visão por classificação</h2>
         <p>{{ 'TMA das tabulações no período × TMA ponderado do mês.' if metrica == 'tma' else 'Representatividade das tabulações no período × média diária do mês.' }}</p>
       </div>
-      <div class="sky-slide-actions"><span class="month-tag">Média {{ mes_referencia }}</span><button type="button" class="sky-slide-button" data-sky-slide="classificacao">↓ PNG · Todas as classificações</button></div>
+      <div class="sky-slide-actions"><span class="month-tag">Média {{ mes_referencia }}</span><button type="button" class="sky-slide-button" data-sky-slide="classificacao">↓ PNG · Contato + CPC + Acordo</button></div>
     </div>
 
     <section class="charts">
@@ -438,7 +438,7 @@
                 <small>Período × média do mês</small>
               </div>
             </div>
-            <span class="class-share">{{ "Tempo médio" if metrica == "tma" else "100% da classificação" }}</span><button type="button" class="sky-slide-button" data-sky-slide="classificacao" data-sky-index="{{ loop.index0 }}">↓ PNG · Classificação</button>
+            <span class="class-share">{{ "Tempo médio" if metrica == "tma" else "100% da classificação" }}</span>
           </div>
           <div class="chart-wrap">
             <canvas id="chart-{{ loop.index }}"></canvas>
