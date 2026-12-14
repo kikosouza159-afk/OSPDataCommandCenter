@@ -943,7 +943,8 @@ function buildFilters(){
  for(const agent of ['AD','ADA']){
   state.campaigns[agent]=[...groups[agent]].sort((a,b)=>a[0]-b[0]);
   const days=dates[agent].sort(),earliest=days[0],latest=days[days.length-1];
-  const target=agent==='AD'?'2026-09':'2026-11';
+  // Abre no mês mais recente disponível para cada tecnologia, sem datas fixas.
+  const target=(latest||'').slice(0,7);
   const targetDays=days.filter(day=>day.startsWith(target));
   const start=targetDays[0]||earliest||'',end=targetDays[targetDays.length-1]||latest||'';
   state.periods[agent]={start,end};
