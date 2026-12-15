@@ -127,7 +127,7 @@
       border:1px solid var(--line);background:linear-gradient(180deg,rgba(7,18,34,.92),rgba(4,13,26,.92));
       border-radius:22px;padding:16px;margin-bottom:20px;box-shadow:0 18px 48px rgba(0,0,0,.22)
     }
-    .filter-grid{display:grid;grid-template-columns:1.05fr 1.75fr auto auto;gap:12px;align-items:end}
+    .filter-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr) minmax(0,1fr) auto auto;gap:12px;align-items:end}
     .field label{display:block;color:#a9bfd1;font-size:10px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;margin:0 0 7px}
     select,input{
       width:100%;height:42px;border:1px solid rgba(148,163,184,.18);border-radius:12px;
@@ -171,7 +171,25 @@
       border:1px solid rgba(167,139,250,.20);background:rgba(167,139,250,.08);
       color:#ddd6fe;font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:.05em
     }
-    .charts,.trends{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:stretch}
+    .charts,.trends{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,40rem),1fr));gap:18px;align-items:start}
+    .charts .card,.trends .card{width:100%;min-width:0}
+    .charts .card{background:linear-gradient(160deg,#0c1c30,#061120);box-shadow:0 12px 36px rgba(0,0,0,.22)}
+    .charts .card-head{padding:18px 20px 12px;border-bottom:1px solid rgba(148,163,184,.13)}
+    .charts .card h3,.trends .card h3{font-size:1.125rem}
+    .charts .card small,.trends .card small{font-size:.8125rem;line-height:1.4}
+    .charts .class-share{font-size:.6875rem;padding:7px 10px}
+    .section-head{flex-wrap:wrap}
+    .section-head p{font-size:.875rem;line-height:1.45}
+    .field{min-width:0}
+    .topbar,.top-actions,.hero{flex-wrap:wrap}
+    .top-actions{min-width:0}
+    .chart-viewport{min-width:0;overflow-x:auto;padding:12px 14px 16px;scrollbar-width:thin}
+    .chart-viewport:focus-visible{outline:2px solid #60a5fa;outline-offset:-3px}
+    .chart-wrap canvas{display:block}
+    .chart-empty{padding:24px;color:var(--muted);font-size:.875rem}
+    .heatmap-wrap,.hourly-wrap{overscroll-behavior-x:contain}
+    .heatmap-label,.hourly-label{overflow-wrap:anywhere}
+    @media(prefers-reduced-motion:reduce){.cockpit-bg *{animation:none!important}}
     .card{
       position:relative;overflow:hidden;border:1px solid var(--line);border-radius:22px;
       background:linear-gradient(180deg,rgba(8,20,38,.96),rgba(4,13,26,.96));
@@ -191,7 +209,7 @@
       background:rgba(56,189,248,.07);color:#bfeaff;border-radius:999px;
       padding:6px 8px;font-size:9px;font-weight:900;letter-spacing:.04em;text-transform:uppercase
     }
-    .chart-wrap{padding:8px 8px 14px;position:relative;height:430px}
+    .chart-wrap{position:relative;width:100%;min-width:360px;height:var(--chart-height,300px)}
     .heatmap-wrap{
       padding:10px 12px 14px;
       overflow:auto;
@@ -202,31 +220,31 @@
     .heatmap-grid{display:grid;gap:5px;min-width:max-content}
     .heatmap-header,.heatmap-row{
       display:grid;
-      grid-template-columns:150px repeat(var(--days),{{ "66px" if metrica == "tma" else "34px" }});
+      grid-template-columns:210px repeat(var(--days),{{ "88px" if metrica == "tma" else "48px" }});
       gap:5px;
       align-items:center;
     }
     .heatmap-head-label{
       position:sticky;left:0;z-index:4;
       background:linear-gradient(90deg,rgba(8,20,38,1) 88%,rgba(8,20,38,.88));
-      color:#8fa8be;font-size:9px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;
+      color:#b5c9dc;font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;
       padding:0 8px;
     }
     .heatmap-day{
-      color:#7890a4;font-size:8px;font-weight:800;text-align:center;padding:5px 0;
+      color:#b5c9dc;font-size:11px;font-weight:800;text-align:center;padding:5px 0;
     }
     .heatmap-label{
       position:sticky;left:0;z-index:3;
       min-height:28px;display:flex;align-items:center;
       background:linear-gradient(90deg,rgba(8,20,38,1) 88%,rgba(8,20,38,.88));
-      color:#dceaf5;font-size:9px;font-weight:750;line-height:1.15;
-      padding:0 8px;border-radius:7px;
+      color:#e6f2fc;font-size:12px;font-weight:650;line-height:1.25;
+      padding:4px 8px;border-radius:7px;
     }
     .heat-cell{
-      width:{{ "66px" if metrica == "tma" else "34px" }};height:28px;border-radius:7px;
+      width:{{ "88px" if metrica == "tma" else "48px" }};height:34px;border-radius:7px;
       border:1px solid rgba(148,163,184,.10);
       display:flex;align-items:center;justify-content:center;
-      font-size:7px;font-weight:900;color:rgba(255,255,255,.90);
+      font-size:11px;font-weight:750;color:#fff;font-variant-numeric:tabular-nums;
       cursor:default;transition:transform .12s ease,border-color .12s ease,filter .12s ease;
     }
     .heat-cell:hover{
@@ -278,7 +296,7 @@
       position:sticky;left:0;z-index:3;min-height:38px;display:flex;align-items:center;
       padding:0 12px;border-radius:8px;
       background:linear-gradient(90deg,rgba(8,20,38,1) 90%,rgba(8,20,38,.90));
-      color:#dceaf5;font-size:9px;font-weight:750;line-height:1.15
+      color:#e6f2fc;font-size:12px;font-weight:650;line-height:1.25
     }
     .hourly-head-label{
       position:sticky;left:0;z-index:4;padding:0 12px;
@@ -291,7 +309,7 @@
     .hourly-cell{
       width:100%;min-width:62px;height:38px;border-radius:8px;border:1px solid rgba(148,163,184,.10);
       display:flex;align-items:center;justify-content:center;
-      font-size:9px;font-weight:900;color:#fff;cursor:default;
+      font-size:12px;font-weight:800;color:#fff;cursor:default;font-variant-numeric:tabular-nums;
       transition:transform .12s ease,border-color .12s ease,filter .12s ease
     }
     .hourly-cell:hover{
@@ -299,16 +317,13 @@
       filter:brightness(1.15)
     }
     .hourly-empty{opacity:.22}
-    canvas{width:100%!important}
     .footer{color:#647b8d;font-size:11px;text-align:right;margin-top:18px}
-    @media(max-width:1250px){
-      .charts,.trends{grid-template-columns:1fr 1fr}
+    @media(max-width:1100px){
+      .filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
     }
     @media(max-width:900px){
-      .charts,.trends{grid-template-columns:1fr}
-      .filter-grid{grid-template-columns:1fr 1fr}
-      .btn,.clear{width:100%}
-      .chart-wrap{height:400px}
+      .filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .filters .btn,.filters .clear{width:100%}
     }
     @media(max-width:700px){
       .shell{width:min(100% - 20px,1760px)}
@@ -440,9 +455,15 @@
             </div>
             <span class="class-share">{{ "Tempo médio" if metrica == "tma" else "100% da classificação" }}</span>
           </div>
-          <div class="chart-wrap">
-            <canvas id="chart-{{ loop.index }}"></canvas>
+          {% if grafico.etapas %}
+          <div class="chart-viewport" tabindex="0" role="region" aria-label="Gráfico de {{ grafico.classificacao }}">
+            <div class="chart-wrap">
+              <canvas id="chart-{{ loop.index }}" role="img" aria-label="{{ grafico.classificacao }}: período versus média do mês"></canvas>
+            </div>
           </div>
+          {% else %}
+          <div class="chart-empty">Sem dados para os filtros selecionados.</div>
+          {% endif %}
         </article>
       {% endfor %}
     </section>
@@ -564,14 +585,43 @@
 
 
 
+    // The canvas owns its display size; the dedicated parent supplies the height.
+    // Reserve enough space for full values outside the longest bar.
+    function wrapChartLabel(scale,value){
+      const label=String(scale.getLabelForValue(value)||"");
+      const ctx=scale.ctx;
+      const limit=Math.max(76,Math.min(230,scale.chart.width*.34));
+      ctx.save();
+      ctx.font="600 13px Inter, Segoe UI, Arial, sans-serif";
+      const lines=[];
+      let line="";
+      for(const word of label.split(/\s+/)){
+        const next=line?line+" "+word:word;
+        if(ctx.measureText(next).width<=limit){line=next;continue;}
+        if(line){lines.push(line);line="";}
+        for(const ch of word){
+          if(line && ctx.measureText(line+ch).width>limit){lines.push(line);line="";}
+          line+=ch;
+        }
+      }
+      if(line)lines.push(line);
+      ctx.restore();
+      return lines.length>1?lines:(lines[0]||"");
+    }
+
     graficos.forEach(function(g, idx){
+      const canvas=document.getElementById("chart-"+(idx+1));
+      if(!canvas || !g.etapas.length)return;
       const labels=g.etapas.map(function(e){ return e.label; });
       const atual=g.etapas.map(function(e){ return e.percentual; });
       const media=g.etapas.map(function(e){ return e.media_mes; });
       const raw=g.etapas.map(function(e){ return e.descricao; });
       const c=cores[g.classificacao] || cores.Outros;
 
-      new Chart(document.getElementById("chart-"+(idx+1)),{
+      const longest=Math.max(0,...labels.map(v=>String(v||"").length));
+      const rowHeight=Math.max(60,Math.ceil(longest/10)*16+12);
+      canvas.parentElement.style.setProperty("--chart-height",Math.max(255,100+labels.length*rowHeight)+"px");
+      new Chart(canvas,{
         type:"bar",
         data:{
           labels:labels,
@@ -584,8 +634,8 @@
               borderWidth:1,
               borderRadius:6,
               borderSkipped:false,
-              barThickness:11,
-              maxBarThickness:11
+              barThickness:17,
+              maxBarThickness:17
             },
             {
               label:"Média mês",
@@ -595,22 +645,24 @@
               borderWidth:1,
               borderRadius:6,
               borderSkipped:false,
-              barThickness:11,
-              maxBarThickness:11
+              barThickness:17,
+              maxBarThickness:17
             }
           ]
         },
         options:{
           indexAxis:"y",
+          responsive:true,
           maintainAspectRatio:false,
-          animation:{duration:550,easing:"easeOutQuart"},
-          interaction:{mode:"nearest",intersect:true},
-          layout:{padding:{right:12}},
+          resizeDelay:100,
+          animation:window.matchMedia("(prefers-reduced-motion: reduce)").matches?false:{duration:350,easing:"easeOutQuart"},
+          interaction:{mode:"index",axis:"y",intersect:false},
+          layout:{padding:{top:8,right:86,bottom:8,left:4}},
           plugins:{
             legend:{
               display:true,
               position:"bottom",
-              labels:{color:"#91a9bb",boxWidth:10,boxHeight:10,font:{size:9,weight:"700"},padding:12}
+              labels:{color:"#c4d8e9",boxWidth:14,boxHeight:12,font:{size:12,weight:"600"},padding:16}
             },
             tooltip:{
               displayColors:true,
@@ -619,6 +671,9 @@
               borderWidth:1,
               titleColor:"#ffffff",
               bodyColor:"#d7e8f5",
+              titleFont:{size:14,weight:"700"},
+              bodyFont:{size:13},
+              padding:12,
               callbacks:{
                 title:function(items){ return raw[items[0].dataIndex]; },
                 label:function(ctx){ return ctx.dataset.label+": "+pct(ctx.raw); }
@@ -628,8 +683,11 @@
               anchor:"end",
               align:"right",
               clamp:true,
+              clip:false,
+              offset:6,
               color:"#f4fbff",
-              font:{weight:"800",size:9},
+              font:{weight:"700",size:13},
+              display:function(ctx){return ctx.dataset.data[ctx.dataIndex]!=null;},
               formatter:function(value){ return pct(value); }
             }
           },
@@ -641,13 +699,14 @@
               grid:{color:"rgba(148,163,184,.07)"},
               border:{display:false},
               ticks:{
-                stepSize:isTma?undefined:20,color:"#7890a4",font:{size:9,weight:"700"},
+                stepSize:isTma?undefined:20,color:"#a9bed1",font:{size:11,weight:"600"},maxTicksLimit:6,minRotation:0,maxRotation:0,
                 callback:function(v){ return isTma ? timeLabel(v) : v+"%"; }
               }
             },
             y:{
               grid:{display:false},border:{display:false},
-              ticks:{color:"#dceaf5",font:{size:9,weight:"700"},autoSkip:false}
+              ticks:{color:"#e4eff9",font:{size:13,weight:"600",lineHeight:1.2},padding:10,autoSkip:false,
+                callback:function(value){return wrapChartLabel(this,value);}}
             }
           }
         }
