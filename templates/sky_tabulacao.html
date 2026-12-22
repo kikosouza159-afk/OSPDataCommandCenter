@@ -411,8 +411,8 @@
           <label>Carteira</label>
           <select name="carteira">
             <option value="total" {% if segmento == 'total' %}selected{% endif %}>Todas as carteiras</option>
-            <option value="pre_churn" {% if segmento == 'pre_churn' %}selected{% endif %}>Prechurn</option>
-            <option value="churn" {% if segmento == 'churn' %}selected{% endif %}>Churn</option>
+            <option value="pre_churn" {% if segmento == 'pre_churn' %}selected{% endif %}>Pré-Churn · 0 a 60 dias</option>
+            <option value="churn" {% if segmento == 'churn' %}selected{% endif %}>Churn · 61 dias ou mais</option>
           </select>
         </div>
         <button class="btn" type="submit">Aplicar filtros</button>

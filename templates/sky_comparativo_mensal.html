@@ -385,8 +385,8 @@ tbody tr:hover{background:rgba(20,91,137,.28)}
           <label for="carteira">Carteira</label>
           <select id="carteira" name="carteira">
             <option value="total" {% if segmento == 'total' %}selected{% endif %}>Todas as carteiras</option>
-            <option value="pre_churn" {% if segmento == 'pre_churn' %}selected{% endif %}>Prechurn</option>
-            <option value="churn" {% if segmento == 'churn' %}selected{% endif %}>Churn</option>
+            <option value="pre_churn" {% if segmento == 'pre_churn' %}selected{% endif %}>Pré-Churn · 0 a 60 dias</option>
+            <option value="churn" {% if segmento == 'churn' %}selected{% endif %}>Churn · 61 dias ou mais</option>
           </select>
         </div>
         <div class="field days">

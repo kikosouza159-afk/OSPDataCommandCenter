@@ -5,6 +5,7 @@ import re
 import zipfile
 from datetime import datetime, timedelta
 from pathlib import Path
+from sky_carteira import classificar_faixa_funil
 
 app = Flask(__name__)
 
@@ -5097,40 +5098,17 @@ FUNIL_FIXO_REFERENCIA = {
 
 FUNIL_B_SEGMENTOS_202 = {
     "202_pre_churn": {
-        "label": "Campanha 202 · Pré Churn até 90 dias",
+        "label": "Campanha 202 · Pré Churn de 0 a 60 dias",
         "campaign_id": 202,
         "segmento": "pre_churn"
     },
     "202_churn": {
-        "label": "Campanha 202 · Churn acima de 90 dias",
+        "label": "Campanha 202 · Churn a partir de 61 dias",
         "campaign_id": 202,
         "segmento": "churn"
     }
 }
 
-
-def classificar_faixa_funil(valor):
-    """Classifica a faixa de atraso para o funil comparativo.
-
-    Regra aplicada:
-    - até 90 dias => Pré Churn
-    - acima de 90 dias => Churn
-    """
-    texto = str(valor or "").strip().lower()
-    if not texto:
-        return ""
-
-    # Casos explícitos do arquivo, como "E.Acima de 120 Dias".
-    if "acima" in texto or ">" in texto:
-        return "churn"
-
-    import re
-    nums = [int(n) for n in re.findall(r"\d+", texto)]
-    if not nums:
-        return ""
-
-    maior_dia = max(nums)
-    return "pre_churn" if maior_dia <= 90 else "churn"
 
 # ===== FUNIL COMPARATIVO SKY A x B =====
 
@@ -5170,8 +5148,8 @@ def build_funil_options_b(df):
 
     Campanha B fica apenas com opções da base:
     - Campanha N · Total selecionado
-    - Campanha N · Pré Churn até 90 dias
-    - Campanha N · Churn acima de 90 dias
+    - Campanha N · Pré Churn de 0 a 60 dias
+    - Campanha N · Churn a partir de 61 dias
     """
     options = []
 
@@ -5192,14 +5170,14 @@ def build_funil_options_b(df):
         })
         options.append({
             "key": f"camp:{cid}:pre_churn",
-            "label": f"Campanha {cid} · Pré Churn até 90 dias",
+            "label": f"Campanha {cid} · Pré Churn de 0 a 60 dias",
             "tipo": "campanha",
             "campaign_id": cid,
             "segmento": "pre_churn"
         })
         options.append({
             "key": f"camp:{cid}:churn",
-            "label": f"Campanha {cid} · Churn acima de 90 dias",
+            "label": f"Campanha {cid} · Churn a partir de 61 dias",
             "tipo": "campanha",
             "campaign_id": cid,
             "segmento": "churn"
@@ -5222,7 +5200,7 @@ def montar_funil_comparativo_sky(df):
 
     Campanha A usa somente valores fixos totais.
     Campanha B usa campanhas da base, total ou segmentadas por faixa de atraso:
-      até 90 dias => Pré Churn; acima de 90 dias => Churn.
+      0 a 60 dias => Pré Churn; 61 dias ou mais => Churn.
 
     Campanha B segue como somatória dos dias selecionados quando for campanha da base.
     Projeção = Campanha B / dias trabalhados selecionados * dias trabalhados do mês (seg a sáb).
@@ -5240,7 +5218,11 @@ def montar_funil_comparativo_sky(df):
     segmento_global = carteira_sky_selecionada()
     if segmento_global in ("pre_churn", "churn"):
         # O comparativo não deve oferecer o segmento oposto ao filtro global.
-        options_b = [o for o in options_b if o["segmento"] == "total"]
+        rotulo_carteira = "Pré Churn de 0 a 60 dias" if segmento_global == "pre_churn" else "Churn a partir de 61 dias"
+        options_b = [
+            {**o, "label": f"Campanha {o['campaign_id']} · {rotulo_carteira}"}
+            for o in options_b if o["segmento"] == "total"
+        ]
         options_a = [o for o in options_a if o.get("fixo") == segmento_global]
 
     default_a = f"fixo:{segmento_global}" if segmento_global in ("pre_churn", "churn") else "fixo:churn"
